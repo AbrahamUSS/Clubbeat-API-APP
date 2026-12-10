@@ -117,13 +117,13 @@ Proyecto predeterminado/
 | Spring Boot | 4.2.x | Se genera con Spring Initializr |
 | Java | 27 | Instalado (`java 27.0.1`) |
 | Maven | 3.10.0 | Instalado |
-| PostgreSQL | 16–19 | **No instalado localmente**; puedes usar Render PostgreSQL |
-| Flutter | 3.50.2 stable | **No instalado** |
-| Dart | 3.14.x | Viene con Flutter |
-| Android SDK | El que ya usa el proyecto actual | Instalado |
+| PostgreSQL | 18.7 | Instalado portable en `C:\Users\Abraham Sandoval\AppData\Local\clubbeat`, puerto **5433** |
+| Flutter | 3.50.2 stable | Instalado en `C:\Users\Abraham Sandoval\flutter` |
+| Dart | 3.14.2 | Instalado con Flutter |
+| Android SDK | El que ya usa el proyecto actual | Instalado (accesible como `C:\Android\sdk`) |
 | Docker | No requerido para desarrollar | **No instalado** |
 | Node/Newman | Opcional para Postman por consola | **No instalado** |
-| Git | Recomendado para versionar y publicar | **No instalado** |
+| Git | 2.56.1 | Instalado; repositorio de la v2 inicializado |
 
 > Java 27 está soportado por Spring Initializr (aparece en las versiones disponibles). Si alguna
 > dependencia puntual falla, se baja el `maven.compiler.release` a 21 sin cambiar el código.
@@ -904,6 +904,12 @@ Cada fase termina solo si:
 
 **Hecho cuando:** `mvn spring-boot:run` arranca, Flyway ve la base vacía, `GET /api/salud` devuelve
 `estado=ok` y la conexión a PostgreSQL.
+
+**Estado:** completada el 2026-12-10. Evidencia: PostgreSQL 18.7 local en el puerto 5433 con
+`clubbeat_v2` y `clubbeat_v2_test`; Flyway aplicó `V1__inicial.sql`; `mvnw test` pasa 2/2;
+`GET /api/salud` responde `estado=ok` y `baseDeDatos=ok`; Swagger UI en
+`/swagger-ui/index.html`; app Flutter creada en `app/` y `flutter analyze` sin problemas; primer
+commit `b78cec5`.
 
 ### Fase 1 — Esquema, entidades y repositorios
 
