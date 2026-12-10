@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    url: ${CLUBBEAT_TEST_DB_URL:jdbc:postgresql://localhost:5433/clubbeat_v2_test}
+    username: ${CLUBBEAT_TEST_DB_USER:postgres}
+    password: ${CLUBBEAT_TEST_DB_PASSWORD:clubbeat}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    clean-disabled: false
+
+clubbeat:
+  version: 0.1.0-fase0-test

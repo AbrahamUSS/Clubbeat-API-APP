@@ -1,0 +1,2 @@
+-- Fase 0: línea base de migraciones.
+-- El esquema de dominio (17 tablas) se incorpora en la Fase 1.

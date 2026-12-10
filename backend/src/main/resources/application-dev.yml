@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/clubbeat_v2
+    username: postgres
+    password: clubbeat
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+logging:
+  level:
+    com.sandoval.clubbeat: DEBUG
+
+clubbeat:
+  version: 0.1.0-dev

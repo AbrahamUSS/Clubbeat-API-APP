@@ -1,0 +1,40 @@
+spring:
+  application:
+    name: clubbeat-api
+  datasource:
+    url: ${CLUBBEAT_DB_URL:jdbc:postgresql://localhost:5433/clubbeat_v2}
+    username: ${CLUBBEAT_DB_USER:postgres}
+    password: ${CLUBBEAT_DB_PASSWORD:clubbeat}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+server:
+  port: ${CLUBBEAT_PORT:8080}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+clubbeat:
+  version: 0.1.0-fase0
