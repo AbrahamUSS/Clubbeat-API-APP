@@ -19,7 +19,7 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
-    baseline-on-migrate: true
+    baseline-on-migrate: false
 
 server:
   port: ${CLUBBEAT_PORT:8080}
@@ -37,4 +37,4 @@ management:
       show-details: never
 
 clubbeat:
-  version: 0.1.0-fase0
+  version: 0.2.0-fase1

@@ -925,6 +925,13 @@ commit `b78cec5`.
 **Hecho cuando:** `mvn test` levanta el contexto contra PostgreSQL y las restricciones rechazan los
 casos duplicados esperados.
 
+**Estado:** completada el 2026-12-10. Evidencia: Flyway aplica `V1__esquema_base.sql` (17 tablas más
+`flyway_schema_history`, vista de clasificación) y `V2__datos_iniciales.sql` (configuración 3/60/90,
+`ClubBeat Demo`/`Sala Principal` y administrador demo con BCrypt); 17 entidades JPA y 17 repositorios
+con `ddl-auto=validate`; `mvnw test` pasa 10/10, incluidas pruebas que rechazan voto duplicado,
+propuesta repetida, dos sesiones activas en la misma sala, votos cruzados entre sesiones y votación
+abierta en propuesta no aprobada.
+
 ### Fase 2 — Seguridad y autenticación
 
 **Objetivo:** registro, login y perfil con JWT.
@@ -1121,7 +1128,7 @@ el flujo principal (auth → sesión → propuesta → voto → desempate) y dej
 
 ## 16. Criterios de éxito
 
-- [ ] La API nueva arranca contra PostgreSQL y Flyway crea las 17 tablas.
+- [x] La API nueva arranca contra PostgreSQL y Flyway crea las 17 tablas.
 - [ ] Registro, login y `/api/auth/yo` funcionan con JWT y BCrypt.
 - [ ] Sin token, con token alterado o vencido, los endpoints protegidos responden 401.
 - [ ] El administrador crea salas, asigna DJ y libera sesiones abandonadas.

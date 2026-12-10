@@ -11,4 +11,4 @@ spring:
     clean-disabled: false
 
 clubbeat:
-  version: 0.1.0-fase0-test
+  version: 0.2.0-fase1-test
