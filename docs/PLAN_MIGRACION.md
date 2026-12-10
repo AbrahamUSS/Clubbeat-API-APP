@@ -946,6 +946,16 @@ abierta en propuesta no aprobada.
 **Hecho cuando:** Postman obtiene token y `GET /api/auth/yo` responde; sin token devuelve 401
 `ProblemDetails`.
 
+**Estado:** completada el 2026-12-10. Evidencia: `JwtService` HS256 con emisor, audiencia, `jti`,
+vigencia y claims de identidad/membresías; `JwtAuthenticationFilter`, entry point y access denied que
+responden `ProblemDetails`; `AuthService`/`AuthController` con BCrypt coste 12, correo normalizado,
+hash señuelo y validaciones del legado; rate limit por IP en registro/login (`429` + `Retry-After`);
+`mvnw test` pasa 24/24 (registro, login demo con membresía, correo duplicado, contraseña débil/corta,
+correo inválido, nombre vacío, cuenta desactivada, 401 sin token, token alterado y token vencido).
+Verificado contra la API real en `http://localhost:8080`: registro `201` con `Location:
+/api/auth/yo`, `GET /api/auth/yo` `200`, sin token `401 ProblemDetails` con
+`WWW-Authenticate: Bearer`, token alterado `401`, duplicado `409` y contraseña débil `400`.
+
 ### Fase 3 — Catálogo, salas, membresías y DJ → sala
 
 **Objetivo:** el administrador gestiona su discoteca.

@@ -11,4 +11,8 @@ spring:
     clean-disabled: false
 
 clubbeat:
-  version: 0.2.0-fase1-test
+  version: 0.3.0-fase2-test
+  jwt:
+    secreto: clubbeat-pruebas-clave-suficientemente-larga-2026
+  auth:
+    limite-por-minuto: 1000

@@ -10,7 +10,7 @@ El plan completo está en [`docs/PLAN_MIGRACION.md`](docs/PLAN_MIGRACION.md).
 - [x] Plan de migración detallado.
 - [x] Fase 0 — entorno y esqueleto.
 - [x] Fase 1 — base de datos y entidades.
-- [ ] Fase 2 — seguridad y autenticación.
+- [x] Fase 2 — seguridad y autenticación.
 - [ ] Fase 3 — catálogo y administración.
 - [ ] Fase 4 — sesiones y participación.
 - [ ] Fase 5 — propuestas, votos y cola.
@@ -70,7 +70,7 @@ Respuesta esperada:
 {
   "estado": "ok",
   "aplicacion": "clubbeat-api",
-  "version": "0.2.0-fase1",
+  "version": "0.3.0-fase2",
   "marco": "Spring Boot",
   "fecha": "2026-12-10T15:35:40Z",
   "baseDeDatos": "ok"
@@ -84,11 +84,44 @@ Respuesta esperada:
 Las variables de conexión se pueden sobreescribir con `CLUBBEAT_DB_URL`, `CLUBBEAT_DB_USER` y
 `CLUBBEAT_DB_PASSWORD` (ver `backend/.env.example`).
 
+## Autenticación
+
+La Fase 2 implementa registro, login y perfil con JWT HS256.
+
+| Método | Ruta | Acceso | Respuesta |
+|---|---|---|---|
+| `POST` | `/api/auth/registro` | público | `201` + sesión y `Location: /api/auth/yo` |
+| `POST` | `/api/auth/login` | público | `200` + sesión |
+| `GET` | `/api/auth/yo` | `Bearer` | `200` + perfil y membresías |
+
+Una sesión tiene la forma `{"token", "expira", "usuario"}`; `usuario` incluye
+`idUsuario`, `nombre`, `correo`, `esAdministradorGeneral` y `membresias`. El correo se normaliza
+(recorte y minúsculas) y la contraseña exige 8–128 caracteres con al menos una letra y un número.
+Los errores de autenticación usan `ProblemDetails` con `status`, `title`, `detail`, `instance`,
+`type` y `codigo`.
+
+```powershell
+# Registro (devuelve token)
+curl.exe -s -X POST http://localhost:8080/api/auth/registro `
+  -H "Content-Type: application/json" `
+  --data-binary '{\"nombre\":\"Ana\",\"correo\":\"ana@clubbeat.local\",\"contrasena\":\"ClaveSegura2026\"}'
+
+# Perfil con token
+curl.exe -s http://localhost:8080/api/auth/yo -H "Authorization: Bearer <TOKEN>"
+```
+
+- El JWT se firma con `clubbeat.jwt.secreto`, configurable con `CLUBBEAT_JWT_SECRET`
+  (mínimo 32 caracteres; el valor por defecto es solo para desarrollo local).
+- Vigencia por defecto: 480 minutos.
+- `POST /api/auth/registro` y `POST /api/auth/login` tienen límite por IP
+  (`clubbeat.auth.limite-por-minuto`, 20 por defecto) y responden `429` con `Retry-After`.
+- Sin token o con token inválido/expirado, `GET /api/auth/yo` responde `401` `ProblemDetails`.
+
 ## Pruebas y empaquetado
 
 ```powershell
 cd clubbeat-v2\backend
-.\mvnw.cmd test          # 10 pruebas: contexto, /api/salud, esquema e integridad
+.\mvnw.cmd test          # 24 pruebas: contexto, esquema, salud, autenticación y límite de intentos
 .\mvnw.cmd package       # genera target\clubbeat-api-0.0.1-SNAPSHOT.jar
 ```
 
@@ -106,5 +139,5 @@ flutter analyze
 - La API .NET del legado usa el puerto `5080`; la nueva API usa `8080`.
 - La app Android del legado sigue apuntando a `5080`; la app Flutter apuntará a `8080`.
 - No se renombran ni se mueven archivos del legado.
-- Render PostgreSQL se creará cerca del despliegue; las fases 0 y 1 usan PostgreSQL local.
+- Render PostgreSQL se creará cerca del despliegue; las fases 0, 1 y 2 usan PostgreSQL local.
 - Credenciales demo: `demo@clubbeat.local` / `ClubBeat2026` (hash BCrypt coste 12 en la migración).

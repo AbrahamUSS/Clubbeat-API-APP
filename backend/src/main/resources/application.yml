@@ -37,4 +37,11 @@ management:
       show-details: never
 
 clubbeat:
-  version: 0.2.0-fase1
+  version: 0.3.0-fase2
+  jwt:
+    secreto: ${CLUBBEAT_JWT_SECRET:clubbeat-desarrollo-local-cambiar-en-produccion-2026}
+    emisor: ClubBeat.Api
+    audiencia: ClubBeat.App
+    minutos-vigencia: 480
+  auth:
+    limite-por-minuto: 20
