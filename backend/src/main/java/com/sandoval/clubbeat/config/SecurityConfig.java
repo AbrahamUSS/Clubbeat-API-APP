@@ -1,6 +1,7 @@
 package com.sandoval.clubbeat.config;
 
 import com.sandoval.clubbeat.security.AuthRateLimitFilter;
+import com.sandoval.clubbeat.security.IngresoRateLimitFilter;
 import com.sandoval.clubbeat.security.JwtAuthenticationFilter;
 import com.sandoval.clubbeat.security.JwtService;
 import com.sandoval.clubbeat.security.RestAccessDeniedHandler;
@@ -33,7 +34,8 @@ public class SecurityConfig {
             RestAuthenticationEntryPoint authenticationEntryPoint,
             RestAccessDeniedHandler accessDeniedHandler,
             ObjectMapper mapper,
-            @Value("${clubbeat.auth.limite-por-minuto:20}") int limiteAutenticacion) throws Exception {
+            @Value("${clubbeat.auth.limite-por-minuto:20}") int limiteAutenticacion,
+            @Value("${clubbeat.auth.ingreso-por-minuto:10}") int limiteIngreso) throws Exception {
 
         http
                 .csrf(AbstractHttpConfigurer::disable)
@@ -53,6 +55,8 @@ public class SecurityConfig {
                                 "/api/auth/registro", "/api/auth/login").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(new AuthRateLimitFilter(mapper, limiteAutenticacion),
+                        UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(new IngresoRateLimitFilter(mapper, limiteIngreso),
                         UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(new JwtAuthenticationFilter(jwtService),
                         UsernamePasswordAuthenticationFilter.class);

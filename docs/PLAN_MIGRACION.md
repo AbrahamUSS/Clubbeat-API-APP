@@ -991,6 +991,21 @@ en `http://localhost:8080`: el admin crea una sala, asigna un DJ y el DJ solo ve
 
 **Hecho cuando:** las 38 verificaciones de sesiones, adaptadas, están en verde.
 
+**Estado:** completada el 2026-12-10. Evidencia: `SesionService` conserva las transiciones del
+legado (programar, abrir, regenerar, pausar, reanudar, cancelar, cerrar y liberar) y serializa cada
+cambio con bloqueo pesimista; `CodigoAccesoService` genera 6 caracteres del alfabeto sin ambigüedad
+con HMAC-SHA256, vigencia de 240 minutos y normalización de espacios, guiones y mayúsculas;
+`ParticipacionService` implementa ingreso idempotente y reingreso desde `RETIRADA`, salida, listado
+y bloqueo. El cierre y la liberación limpian en una sola transacción historial, cola, propuestas,
+ronda de desempate y participaciones, y anulan el hash y la expiración del código. El notificador
+`SesionNotifier` queda como interfaz con implementación no-op después del commit, lista para
+WebSocket/STOMP en la Fase 6. Se añadió límite de 10 intentos por minuto y por IP para
+`POST /api/sesiones/ingresar` (`429` con `Retry-After`). `mvnw test` pasa 46/46 con pruebas de alta,
+transiciones inválidas, sala ocupada (`sql_52026`), código vencido (`sql_52023`), sesión no activa
+(`sql_52024`), bloqueo (`sql_52025`), permisos (`sql_52021`), ingreso idempotente/reingreso y cierre
+atómico. Verificado contra la API real en `http://localhost:8080` con
+`clubbeat-v2/scripts/prueba-fase4.ps1`: 62/62 comprobaciones, incluidas las 38 del legado adaptadas.
+
 ### Fase 5 — Canciones, propuestas, votos y decisiones
 
 **Objetivo:** el flujo musical completo.
@@ -1148,10 +1163,10 @@ el flujo principal (auth → sesión → propuesta → voto → desempate) y dej
 ## 16. Criterios de éxito
 
 - [x] La API nueva arranca contra PostgreSQL y Flyway crea las 17 tablas.
-- [ ] Registro, login y `/api/auth/yo` funcionan con JWT y BCrypt.
-- [ ] Sin token, con token alterado o vencido, los endpoints protegidos responden 401.
-- [ ] El administrador crea salas, asigna DJ y libera sesiones abandonadas.
-- [ ] El DJ programa, abre, pausa, reanuda, cierra y cancela sus sesiones.
+- [x] Registro, login y `/api/auth/yo` funcionan con JWT y BCrypt.
+- [x] Sin token, con token alterado o vencido, los endpoints protegidos responden 401.
+- [x] El administrador crea salas, asigna DJ y libera sesiones abandonadas.
+- [x] El DJ programa, abre, pausa, reanuda, cierra y cancela sus sesiones.
 - [ ] Los asistentes ingresan con código, proponen, votan y participan en el desempate.
 - [ ] El desempate dura 90 s, se cierra solo y la ganadora se encola manualmente.
 - [ ] El cierre y la liberación son atómicos y no dejan estados a medias.

@@ -37,7 +37,7 @@ management:
       show-details: never
 
 clubbeat:
-  version: 0.4.0-fase3
+  version: 0.5.0-fase4
   jwt:
     secreto: ${CLUBBEAT_JWT_SECRET:clubbeat-desarrollo-local-cambiar-en-produccion-2026}
     emisor: ClubBeat.Api
@@ -45,3 +45,8 @@ clubbeat:
     minutos-vigencia: 480
   auth:
     limite-por-minuto: 20
+    ingreso-por-minuto: 10
+  acceso:
+    clave: ${CLUBBEAT_ACCESO_CLAVE:clubbeat-desarrollo-acceso-local-cambiar-en-produccion-2026}
+    minutos-vigencia: ${CLUBBEAT_ACCESO_MINUTOS:240}
+    longitud-codigo: ${CLUBBEAT_ACCESO_LONGITUD:6}

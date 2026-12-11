@@ -12,7 +12,7 @@ El plan completo está en [`docs/PLAN_MIGRACION.md`](docs/PLAN_MIGRACION.md).
 - [x] Fase 1 — base de datos y entidades.
 - [x] Fase 2 — seguridad y autenticación.
 - [x] Fase 3 — catálogo y administración.
-- [ ] Fase 4 — sesiones y participación.
+- [x] Fase 4 — sesiones y participación.
 - [ ] Fase 5 — propuestas, votos y cola.
 - [ ] Fase 6 — desempate y tiempo real.
 - [ ] Fase 7 — app Flutter.
@@ -70,7 +70,7 @@ Respuesta esperada:
 {
   "estado": "ok",
   "aplicacion": "clubbeat-api",
-  "version": "0.4.0-fase3",
+  "version": "0.5.0-fase4",
   "marco": "Spring Boot",
   "fecha": "2026-12-10T15:35:40Z",
   "baseDeDatos": "ok"
@@ -145,12 +145,55 @@ Reglas:
   historial en `dj_sala`; un usuario puede ser `ADMIN_DISCOTECA` y `DJ` a la vez.
 - El administrador general ve todas las discotecas activas; el resto solo aquellas con membresía.
 
+## Sesiones, código de acceso y participación
+
+La Fase 4 implementa el ciclo de vida de la sesión y el ingreso de asistentes con un código corto.
+Solo el DJ responsable de la sesión opera las transiciones; la administración de la discoteca puede
+liberar una sesión abandonada.
+
+| Método | Ruta | Acceso | Respuesta |
+|---|---|---|---|
+| `POST` | `/api/sesiones` | DJ de la sala | `201` + `idSesion` y `Location` |
+| `GET` | `/api/sesiones/{id}` | DJ, admin o participante | Detalle, contadores y `miParticipacion` |
+| `POST` | `/api/sesiones/{id}/abrir` | DJ responsable | `200` + código y expiración |
+| `POST` | `/api/sesiones/{id}/codigo` | DJ responsable | `200` + código regenerado |
+| `POST` | `/api/sesiones/{id}/pausar` | DJ responsable | `204` |
+| `POST` | `/api/sesiones/{id}/reanudar` | DJ responsable | `204` (exige código vigente) |
+| `POST` | `/api/sesiones/{id}/cerrar` | DJ responsable | `204` + cierre atómico |
+| `POST` | `/api/sesiones/{id}/cancelar` | DJ responsable | `204` (solo programada) |
+| `POST` | `/api/sesiones/{id}/liberar` | Admin de la discoteca | `204` |
+| `POST` | `/api/sesiones/ingresar` | Token | `200` + `esReingreso` (idempotente) |
+| `DELETE` | `/api/sesiones/{id}/participacion` | Token | `204` |
+| `GET` | `/api/sesiones/{id}/participantes` | DJ, admin o participante activo | Lista de participantes |
+| `POST` | `/api/sesiones/{id}/participantes/{p}/bloquear` | DJ responsable | `204` |
+
+Reglas:
+
+- El código tiene 6 caracteres del alfabeto `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, se guarda solo como
+  hash HMAC-SHA256 y nunca se vuelve a exponer. Acepta minúsculas, espacios y guiones.
+- Vigencia por defecto de 240 minutos (`CLUBBEAT_ACCESO_MINUTOS`); el secreto se configura con
+  `CLUBBEAT_ACCESO_CLAVE` (mínimo 32 caracteres) y la longitud con `CLUBBEAT_ACCESO_LONGITUD`.
+- Una sala solo admite una sesión `ACTIVA` o `PAUSADA`; el índice único protege la carrera (`409`
+  `sql_52026`).
+- El ingreso es idempotente: repetirlo devuelve la misma participación. Desde `RETIRADA` se reactiva
+  con `esReingreso=true`; desde `BLOQUEADA` se rechaza (`403` `sql_52025`).
+- El cierre y la liberación resuelven en una transacción el historial en curso, la cola, las
+  propuestas abiertas, la ronda de desempate y las participaciones activas, y anulan el código.
+- `POST /api/sesiones/ingresar` limita a 10 intentos por minuto y por IP (`clubbeat.auth.ingreso-por-minuto`),
+  con `429`, `codigo: demasiadas_solicitudes` y `Retry-After`.
+
 ## Pruebas y empaquetado
 
 ```powershell
 cd clubbeat-v2\backend
-.\mvnw.cmd test          # 34 pruebas: contexto, esquema, salud, autenticación, catálogo y membresías
+.\mvnw.cmd test          # 46 pruebas: contexto, esquema, salud, autenticación, catálogo, sesiones y participación
 .\mvnw.cmd package       # genera target\clubbeat-api-0.0.1-SNAPSHOT.jar
+```
+
+Con la API en marcha, la verificación real de sesiones se ejecuta con:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File clubbeat-v2\scripts\prueba-fase4.ps1
 ```
 
 ## App Flutter
@@ -167,5 +210,5 @@ flutter analyze
 - La API .NET del legado usa el puerto `5080`; la nueva API usa `8080`.
 - La app Android del legado sigue apuntando a `5080`; la app Flutter apuntará a `8080`.
 - No se renombran ni se mueven archivos del legado.
-- Render PostgreSQL se creará cerca del despliegue; las fases 0 a 3 usan PostgreSQL local.
+- Render PostgreSQL se creará cerca del despliegue; las fases 0 a 4 usan PostgreSQL local.
 - Credenciales demo: `demo@clubbeat.local` / `ClubBeat2026` (hash BCrypt coste 12 en la migración).
