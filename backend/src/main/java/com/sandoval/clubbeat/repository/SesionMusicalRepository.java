@@ -13,6 +13,10 @@ public interface SesionMusicalRepository extends JpaRepository<SesionMusical, In
 
     List<SesionMusical> findByIdDiscotecaOrderByInicioProgramadoDesc(Integer idDiscoteca);
 
+    List<SesionMusical> findByIdDiscotecaOrderByInicioProgramadoDescIdSesionDesc(Integer idDiscoteca);
+
+    long countByIdSalaAndEstadoIn(Integer idSala, List<EstadoSesion> estados);
+
     List<SesionMusical> findByIdSalaAndEstadoIn(Integer idSala, List<EstadoSesion> estados);
 
     Optional<SesionMusical> findByIdSesionAndIdDiscoteca(Integer idSesion, Integer idDiscoteca);

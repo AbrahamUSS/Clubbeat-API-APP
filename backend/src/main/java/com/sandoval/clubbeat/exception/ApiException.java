@@ -33,7 +33,15 @@ public class ApiException extends RuntimeException {
     }
 
     public static ApiException prohibido(String mensaje) {
-        return new ApiException("prohibido", mensaje, HttpStatus.FORBIDDEN);
+        return prohibido("prohibido", mensaje);
+    }
+
+    public static ApiException prohibido(String codigo, String mensaje) {
+        return new ApiException(codigo, mensaje, HttpStatus.FORBIDDEN);
+    }
+
+    public static ApiException noEncontrado(String codigo, String mensaje) {
+        return new ApiException(codigo, mensaje, HttpStatus.NOT_FOUND);
     }
 
     public static ApiException solicitudInvalida(String codigo, String mensaje) {

@@ -11,7 +11,7 @@ El plan completo está en [`docs/PLAN_MIGRACION.md`](docs/PLAN_MIGRACION.md).
 - [x] Fase 0 — entorno y esqueleto.
 - [x] Fase 1 — base de datos y entidades.
 - [x] Fase 2 — seguridad y autenticación.
-- [ ] Fase 3 — catálogo y administración.
+- [x] Fase 3 — catálogo y administración.
 - [ ] Fase 4 — sesiones y participación.
 - [ ] Fase 5 — propuestas, votos y cola.
 - [ ] Fase 6 — desempate y tiempo real.
@@ -70,7 +70,7 @@ Respuesta esperada:
 {
   "estado": "ok",
   "aplicacion": "clubbeat-api",
-  "version": "0.3.0-fase2",
+  "version": "0.4.0-fase3",
   "marco": "Spring Boot",
   "fecha": "2026-12-10T15:35:40Z",
   "baseDeDatos": "ok"
@@ -117,11 +117,39 @@ curl.exe -s http://localhost:8080/api/auth/yo -H "Authorization: Bearer <TOKEN>"
   (`clubbeat.auth.limite-por-minuto`, 20 por defecto) y responden `429` con `Retry-After`.
 - Sin token o con token inválido/expirado, `GET /api/auth/yo` responde `401` `ProblemDetails`.
 
+## Catálogo y administración
+
+La Fase 3 agrega discotecas, salas, membresías y la asignación de DJ por sala. Todas las rutas
+exigen `Bearer`; el rol se revalida contra la base en cada operación (el token solo identifica al
+usuario).
+
+| Método | Ruta | Acceso | Respuesta |
+|---|---|---|---|
+| `GET` | `/api/discotecas` | Token | Discotecas visibles y `miRol` (prioriza `ADMIN_DISCOTECA`) |
+| `GET` | `/api/discotecas/{id}/salas` | Token | Salas con `sesionesEnCurso` |
+| `POST` | `/api/discotecas/{id}/salas` | Admin | `201` + sala y `Location` |
+| `GET` | `/api/discotecas/{id}/sesiones` | Token | Sesiones de la discoteca |
+| `POST` | `/api/discotecas/{id}/miembros` | Admin | `200` + `idMembresia` |
+| `GET` | `/api/discotecas/{id}/dj-salas` | Admin | Salas y DJ responsable |
+| `POST` | `/api/discotecas/{id}/salas/{idSala}/dj` | Admin | Asigna o reasigna al DJ |
+| `DELETE` | `/api/discotecas/{id}/salas/{idSala}/dj` | Admin | Libera la sala conservando historial |
+| `GET` | `/api/dj/salas` | Token | Solo las salas asignadas al DJ autenticado |
+
+Reglas:
+
+- El nombre de sala se recorta, exige 1–100 caracteres y es único por discoteca sin distinguir
+  mayúsculas (`409` `sql_52033`). La descripción admite hasta 500 caracteres (`sql_52034`).
+- Una membresía `DJ` exige al menos una sala activa de la discoteca (`sql_52031`); una sala de otra
+  discoteca o inactiva responde `sql_52032`.
+- Cada sala tiene un único DJ activo. Las reasignaciones desactivan la fila anterior y conservan el
+  historial en `dj_sala`; un usuario puede ser `ADMIN_DISCOTECA` y `DJ` a la vez.
+- El administrador general ve todas las discotecas activas; el resto solo aquellas con membresía.
+
 ## Pruebas y empaquetado
 
 ```powershell
 cd clubbeat-v2\backend
-.\mvnw.cmd test          # 24 pruebas: contexto, esquema, salud, autenticación y límite de intentos
+.\mvnw.cmd test          # 34 pruebas: contexto, esquema, salud, autenticación, catálogo y membresías
 .\mvnw.cmd package       # genera target\clubbeat-api-0.0.1-SNAPSHOT.jar
 ```
 
@@ -139,5 +167,5 @@ flutter analyze
 - La API .NET del legado usa el puerto `5080`; la nueva API usa `8080`.
 - La app Android del legado sigue apuntando a `5080`; la app Flutter apuntará a `8080`.
 - No se renombran ni se mueven archivos del legado.
-- Render PostgreSQL se creará cerca del despliegue; las fases 0, 1 y 2 usan PostgreSQL local.
+- Render PostgreSQL se creará cerca del despliegue; las fases 0 a 3 usan PostgreSQL local.
 - Credenciales demo: `demo@clubbeat.local` / `ClubBeat2026` (hash BCrypt coste 12 en la migración).

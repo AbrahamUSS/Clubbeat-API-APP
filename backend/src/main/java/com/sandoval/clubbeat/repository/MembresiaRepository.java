@@ -12,6 +12,9 @@ public interface MembresiaRepository extends JpaRepository<Membresia, Integer> {
     Optional<Membresia> findByUsuario_IdUsuarioAndDiscoteca_IdDiscotecaAndRol(
             Integer idUsuario, Integer idDiscoteca, RolMembresia rol);
 
+    Optional<Membresia> findFirstByUsuario_IdUsuarioAndDiscoteca_IdDiscotecaAndRolAndActivaTrueOrderByIdMembresiaDesc(
+            Integer idUsuario, Integer idDiscoteca, RolMembresia rol);
+
     List<Membresia> findByUsuario_IdUsuarioAndActivaTrue(Integer idUsuario);
 
     List<Membresia> findByDiscoteca_IdDiscotecaAndActivaTrue(Integer idDiscoteca);

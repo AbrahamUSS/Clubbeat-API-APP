@@ -969,6 +969,15 @@ Verificado contra la API real en `http://localhost:8080`: registro `201` con `Lo
 
 **Hecho cuando:** el admin crea una sala, asigna un DJ a una sala y el DJ ve solo sus salas.
 
+**Estado:** completada el 2026-12-10. Evidencia: `CatalogoService` (discotecas visibles, salas con
+`sesionesEnCurso`, alta de sala, sesiones de la discoteca) y `MembresiaService` (asignación de
+`DJ`/`ADMIN_DISCOTECA`, DJ → sala, desasignación e historial), con autorización de administrador
+revalidada contra la base mediante `AutorizacionService`. Se conservan las rutas y el contrato del
+legado, incluidos `idMembresiaDJ`, `idUsuarioDJ`, `nombreDJ` y `correoDJ`; `mvnw test` pasa 34/34
+con pruebas de sala duplicada (`sql_52033`), sala ajena (`sql_52032`), DJ sin sala (`sql_52031`),
+asignación/desasignación y `GET /api/dj/salas` filtrando por usuario. Verificado contra la API real
+en `http://localhost:8080`: el admin crea una sala, asigna un DJ y el DJ solo ve su sala.
+
 ### Fase 4 — Sesiones, código de acceso y participación
 
 **Objetivo:** abrir una sesión y que los asistentes entren con código.
