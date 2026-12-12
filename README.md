@@ -13,7 +13,7 @@ El plan completo está en [`docs/PLAN_MIGRACION.md`](docs/PLAN_MIGRACION.md).
 - [x] Fase 2 — seguridad y autenticación.
 - [x] Fase 3 — catálogo y administración.
 - [x] Fase 4 — sesiones y participación.
-- [ ] Fase 5 — propuestas, votos y cola.
+- [x] Fase 5 — propuestas, votos y cola.
 - [ ] Fase 6 — desempate y tiempo real.
 - [ ] Fase 7 — app Flutter.
 - [ ] Fase 8 — pruebas, despliegue y documentación.
@@ -70,7 +70,7 @@ Respuesta esperada:
 {
   "estado": "ok",
   "aplicacion": "clubbeat-api",
-  "version": "0.5.0-fase4",
+  "version": "0.6.0-fase5",
   "marco": "Spring Boot",
   "fecha": "2026-12-10T15:35:40Z",
   "baseDeDatos": "ok"
@@ -182,19 +182,58 @@ Reglas:
 - `POST /api/sesiones/ingresar` limita a 10 intentos por minuto y por IP (`clubbeat.auth.ingreso-por-minuto`),
   con `429`, `codigo: demasiadas_solicitudes` y `Retry-After`.
 
+## Canciones, propuestas, votos y decisiones
+
+La Fase 5 completa el flujo musical: catálogo, propuestas de los asistentes, votos, ranking y las
+ocho acciones del DJ responsable. Todas las reglas viven en el servidor.
+
+| Método | Ruta | Acceso | Respuesta |
+|---|---|---|---|
+| `GET` | `/api/canciones?texto=&limite=` | Token | Hasta 100 canciones activas |
+| `POST` | `/api/canciones` | Token | `201` nueva / `200` existente + `esNueva` |
+| `POST` | `/api/sesiones/{id}/propuestas` | Participante activo | `201` + `idPropuesta` y `Location` |
+| `GET` | `/api/sesiones/{id}/propuestas` | DJ, admin o participante | Ranking, `misVotos` y marcas de empate |
+| `POST` | `/api/sesiones/{id}/propuestas/{p}/votos` | Participante activo | `204` (un voto por propuesta) |
+| `POST` | `/api/sesiones/{id}/propuestas/{p}/decision` | DJ responsable | Acción aplicada y estado nuevo |
+| `GET` | `/api/sesiones/{id}/decisiones` | DJ responsable o admin | Auditoría con DJ, canción y motivo |
+
+Reglas:
+
+- El título y el artista son obligatorios; el duplicado se compara sin distinguir mayúsculas por
+  título, artista y versión (`Original` si falta). La duración debe ser mayor que cero (`sql_52120`).
+- Cada participante activo puede proponer como máximo 3 canciones y debe esperar 60 s entre una y
+  otra (límites de `configuracion_propuesta`; el intervalo responde `429` `sql_52103` y el máximo
+  `409` `sql_52102`). Una canción solo se propone una vez por sesión (`sql_52101`).
+- Solo el DJ responsable decide. Las transiciones permitidas son: `APROBAR` desde `PENDIENTE` o
+  `POSPUESTA`; `POSPONER` desde `PENDIENTE` o `APROBADA`; `RECHAZAR` desde `PENDIENTE`, `APROBADA` o
+  `POSPUESTA`; `ENCOLAR` desde `APROBADA`; `INICIAR` desde `EN_COLA`; `FINALIZAR` desde
+  `REPRODUCIENDOSE`; `OMITIR` desde `EN_COLA` o `REPRODUCIENDOSE`; `RETIRAR` desde `PENDIENTE`,
+  `APROBADA`, `POSPUESTA` o `EN_COLA` (`409` `sql_51009`).
+- `POSPONER`, `RECHAZAR` y `OMITIR` exigen motivo (`400` `motivo_requerido`). Una acción desconocida
+  responde `400` `accion_invalida` y un no-DJ `403` `sql_51008`.
+- `APROBAR` abre la votación; cualquier otra acción la cierra. Solo hay una canción
+  `REPRODUCIENDOSE` por sesión (`409` `sql_51011`); la cola se ordena con `MAX(orden)+1` y el historial
+  de reproducción registra el inicio, el fin y el resultado.
+- Cada decisión se audita en `historial_decisiones_dj` con estado anterior, nuevo, motivo, DJ y fecha.
+- Las notificaciones `SesionNotifier` se emiten después del commit y siguen siendo no-op hasta la
+  Fase 6.
+
 ## Pruebas y empaquetado
 
 ```powershell
 cd clubbeat-v2\backend
-.\mvnw.cmd test          # 46 pruebas: contexto, esquema, salud, autenticación, catálogo, sesiones y participación
+.\mvnw.cmd test          # 50 pruebas: contexto, esquema, salud, autenticación, catálogo, sesiones, canciones, propuestas y decisiones
 .\mvnw.cmd package       # genera target\clubbeat-api-0.0.1-SNAPSHOT.jar
 ```
 
-Con la API en marcha, la verificación real de sesiones se ejecuta con:
+Con la API en marcha, la verificación real de propuestas y decisiones se ejecuta con:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File clubbeat-v2\scripts\prueba-fase4.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File clubbeat-v2\scripts\prueba-fase5.ps1
 ```
+
+El script ajusta temporalmente `segundos_entre_propuestas` con `psql` para comprobar el límite de 3
+propuestas sin esperar un minuto entre cada una y lo restaura al terminar.
 
 ## App Flutter
 

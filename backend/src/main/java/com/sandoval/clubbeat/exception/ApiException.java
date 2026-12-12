@@ -47,4 +47,8 @@ public class ApiException extends RuntimeException {
     public static ApiException solicitudInvalida(String codigo, String mensaje) {
         return new ApiException(codigo, mensaje, HttpStatus.BAD_REQUEST);
     }
+
+    public static ApiException demasiadasSolicitudes(String codigo, String mensaje) {
+        return new ApiException(codigo, mensaje, HttpStatus.TOO_MANY_REQUESTS);
+    }
 }

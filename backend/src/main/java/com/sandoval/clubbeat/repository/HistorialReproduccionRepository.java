@@ -9,11 +9,15 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 public interface HistorialReproduccionRepository
         extends JpaRepository<HistorialReproduccion, Long> {
 
     List<HistorialReproduccion> findByIdSesionOrderByFechaInicioDesc(Integer idSesion);
+
+    Optional<HistorialReproduccion> findFirstByIdColaAndResultadoOrderByIdReproduccionDesc(
+            Integer idCola, ResultadoReproduccion resultado);
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""

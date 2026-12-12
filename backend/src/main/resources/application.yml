@@ -37,7 +37,7 @@ management:
       show-details: never
 
 clubbeat:
-  version: 0.5.0-fase4
+  version: 0.6.0-fase5
   jwt:
     secreto: ${CLUBBEAT_JWT_SECRET:clubbeat-desarrollo-local-cambiar-en-produccion-2026}
     emisor: ClubBeat.Api

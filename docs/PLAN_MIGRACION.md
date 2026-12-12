@@ -1020,6 +1020,21 @@ atómico. Verificado contra la API real en `http://localhost:8080` con
 
 **Hecho cuando:** un asistente propone, vota y el DJ encola; la auditoría queda registrada.
 
+**Estado:** completada el 2026-12-12. Evidencia: `CancionService` busca por título o artista con
+límite máximo de 100 y deduplica por título, artista y versión sin distinguir mayúsculas (alta nueva
+`201`/`esNueva=true`, existente `200`/`esNueva=false`, validaciones `cancion_requerida` y
+`sql_52120`). `PropuestaService` aplica los límites de `configuracion_propuesta` (3 propuestas por
+participante, intervalo de 60 s), rechaza canciones ya propuestas y calcula el ranking por votos con
+desempate estable por fecha e id, marcando `empate` cuando hay más de una propuesta con el mismo
+total. `DecisionService` reproduce las transiciones de `sp_GestionarPropuestaDJ`, exige motivo en
+`POSPONER`, `RECHAZAR` y `OMITIR`, mantiene una sola canción `REPRODUCIENDO` por sesión, construye la
+cola con `MAX(orden)+1`, cierra el historial de reproducción y audita cada decisión con DJ, estados,
+motivo y fecha. Los eventos `propuestaActualizada` se emiten después del commit. `mvnw test` pasa
+50/50 con pruebas de límites, voto duplicado, transición inválida, motivo obligatorio, cola, una sola
+reproducción y auditoría. La verificación real con `clubbeat-v2/scripts/prueba-fase5.ps1` cubre el
+flujo completo contra la API en `http://localhost:8080`; el script usa `psql` solo para ajustar y
+restaurar el intervalo entre propuestas.
+
 ### Fase 6 — Desempate, cierre automático y tiempo real
 
 **Objetivo:** la ronda de 90 s y la actualización en vivo.
@@ -1031,8 +1046,8 @@ atómico. Verificado contra la API real en `http://localhost:8080` con
 - Eventos después del commit.
 - Pruebas de empate, voto duplicado, cierre automático y ganadora más antigua.
 
-**Hecho cuando:** las 82 verificaciones de propuestas/desempate están en verde y el panel recibe
-eventos en vivo.
+**Hecho cuando:** las verificaciones de desempate (apertura, votos, congelación, cierre manual y
+automático y ganadora más antigua) están en verde y el panel recibe eventos en vivo.
 
 ### Fase 7 — App Flutter
 

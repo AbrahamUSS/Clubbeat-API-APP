@@ -28,6 +28,29 @@ public final class CodigosError {
     public static final String SALA_DUPLICADA = "sql_52033";
     public static final String SALA_INVALIDA = "sql_52034";
 
+    // Fase 5 — canciones, propuestas, votos, decisiones y cola.
+    public static final String SESION_NO_ACTIVA_PROPUESTA = "sql_52100";
+    public static final String CANCION_YA_PROPUESTA = "sql_52101";
+    public static final String LIMITE_PROPUESTAS = "sql_52102";
+    public static final String INTERVALO_PROPUESTAS = "sql_52103";
+    public static final String CANCION_NO_DISPONIBLE = "sql_52104";
+    public static final String PROPUESTA_INEXISTENTE = "sql_52105";
+    public static final String SIN_PARTICIPACION = "sql_52106";
+    public static final String CANCION_INVALIDA = "cancion_requerida";
+    public static final String CANCION_DATOS_INVALIDOS = "sql_52120";
+    public static final String SESION_NO_ACTIVA_DECISION = "sql_51002";
+    public static final String VOTANTE_SIN_PARTICIPACION = "sql_51003";
+    public static final String CANCION_RETIRADA = "sql_51004";
+    public static final String VOTO_NO_PERMITIDO = "sql_51006";
+    public static final String VOTO_DUPLICADO = "sql_51007";
+    public static final String NO_ES_DJ_RESPONSABLE = "sql_51008";
+    public static final String TRANSICION_NO_PERMITIDA = "sql_51009";
+    public static final String MOTIVO_REQUERIDO = "motivo_requerido";
+    public static final String YA_HAY_REPRODUCCION = "sql_51011";
+    public static final String COLA_NO_DISPONIBLE = "sql_51012";
+    public static final String ACCION_INVALIDA = "accion_invalida";
+    public static final String PROPUESTA_OTRA_SESION = "propuesta_otra_sesion";
+
     private CodigosError() {
     }
 }

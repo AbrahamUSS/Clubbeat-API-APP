@@ -23,6 +23,10 @@ public interface ColaMusicalRepository extends JpaRepository<ColaMusical, Intege
 
     long countByIdSesionAndEstado(Integer idSesion, EstadoCola estado);
 
+    /** Orden siguiente de la cola; la cola se construye con ENCOLAR. */
+    @Query("select coalesce(max(c.orden), 0) from ColaMusical c where c.idSesion = :idSesion")
+    Integer ultimoOrden(@Param("idSesion") Integer idSesion);
+
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
             update ColaMusical c

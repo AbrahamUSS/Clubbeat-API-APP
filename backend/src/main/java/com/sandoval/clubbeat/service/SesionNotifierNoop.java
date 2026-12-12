@@ -29,6 +29,13 @@ public class SesionNotifierNoop implements SesionNotifier {
                 idSesion, evento, idParticipacion, idUsuario));
     }
 
+    @Override
+    public void propuestaActualizada(int idSesion, String evento, int idPropuesta, String estado) {
+        despuesDelCommit(() -> log.info(
+                "Propuesta de la sesión {}: {} (propuesta={}, estado={})",
+                idSesion, evento, idPropuesta, estado));
+    }
+
     private static void despuesDelCommit(Runnable evento) {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(

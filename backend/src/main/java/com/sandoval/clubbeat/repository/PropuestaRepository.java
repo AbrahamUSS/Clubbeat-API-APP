@@ -3,6 +3,7 @@ package com.sandoval.clubbeat.repository;
 import com.sandoval.clubbeat.entity.Propuesta;
 import com.sandoval.clubbeat.entity.enums.EstadoPropuesta;
 import com.sandoval.clubbeat.entity.enums.EstadoVotacion;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -25,6 +26,19 @@ public interface PropuestaRepository extends JpaRepository<Propuesta, Integer> {
     long countByIdSesionAndEstadoIn(Integer idSesion, Collection<EstadoPropuesta> estados);
 
     boolean existsByIdSesionAndCancion_IdCancion(Integer idSesion, Integer idCancion);
+
+    /** Última propuesta del participante para aplicar el intervalo mínimo. */
+    Optional<Propuesta> findFirstByIdSesionAndIdParticipacionOrderByFechaPropuestaDesc(
+            Integer idSesion, Integer idParticipacion);
+
+    /** Ranking con la canción ya cargada (evita N+1 al proyectar título y artista). */
+    @EntityGraph(attributePaths = "cancion")
+    @Query("""
+            select p from Propuesta p
+            where p.idSesion = :idSesion
+            order by p.fechaPropuesta asc, p.idPropuesta asc
+            """)
+    List<Propuesta> listarConCancion(@Param("idSesion") Integer idSesion);
 
     /** La propuesta que estaba sonando al cerrar queda como reproducida. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
