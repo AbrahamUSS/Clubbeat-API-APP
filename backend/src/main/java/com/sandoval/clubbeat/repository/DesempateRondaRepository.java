@@ -2,7 +2,9 @@ package com.sandoval.clubbeat.repository;
 
 import com.sandoval.clubbeat.entity.DesempateRonda;
 import com.sandoval.clubbeat.entity.enums.EstadoRonda;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -15,7 +17,22 @@ public interface DesempateRondaRepository extends JpaRepository<DesempateRonda, 
 
     Optional<DesempateRonda> findBySesion_IdSesionAndEstado(Integer idSesion, EstadoRonda estado);
 
+    boolean existsBySesion_IdSesionAndEstado(Integer idSesion, EstadoRonda estado);
+
+    Optional<DesempateRonda> findFirstBySesion_IdSesionAndEstadoOrderByIdRondaDesc(
+            Integer idSesion, EstadoRonda estado);
+
+    Optional<DesempateRonda> findFirstBySesion_IdSesionOrderByIdRondaDesc(Integer idSesion);
+
+    List<DesempateRonda> findByEstadoAndFechaCierrePrevistaLessThanEqual(
+            EstadoRonda estado, Instant fecha);
+
     List<DesempateRonda> findBySesion_IdSesionOrderByFechaAperturaDesc(Integer idSesion);
+
+    /** Serializa apertura, voto y cierre de una misma ronda. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from DesempateRonda r where r.idRonda = :idRonda")
+    Optional<DesempateRonda> buscarParaActualizar(@Param("idRonda") Integer idRonda);
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""

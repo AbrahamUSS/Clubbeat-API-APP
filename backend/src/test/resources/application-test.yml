@@ -11,7 +11,7 @@ spring:
     clean-disabled: false
 
 clubbeat:
-  version: 0.6.0-fase5-test
+  version: 0.7.0-fase6-test
   jwt:
     secreto: clubbeat-pruebas-clave-suficientemente-larga-2026
   auth:
@@ -21,3 +21,5 @@ clubbeat:
     clave: clubbeat-pruebas-acceso-clave-suficientemente-larga-2026
     minutos-vigencia: 240
     longitud-codigo: 6
+  desempate:
+    cierre-programado: false

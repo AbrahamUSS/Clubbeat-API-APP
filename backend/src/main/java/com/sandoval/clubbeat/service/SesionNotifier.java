@@ -14,4 +14,6 @@ public interface SesionNotifier {
     void participacionCambiada(int idSesion, String evento, int idParticipacion, int idUsuario);
 
     void propuestaActualizada(int idSesion, String evento, int idPropuesta, String estado);
+
+    void desempateActualizado(int idSesion, int idRonda, String evento);
 }

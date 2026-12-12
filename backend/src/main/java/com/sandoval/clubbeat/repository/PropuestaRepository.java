@@ -40,6 +40,11 @@ public interface PropuestaRepository extends JpaRepository<Propuesta, Integer> {
             """)
     List<Propuesta> listarConCancion(@Param("idSesion") Integer idSesion);
 
+    /** Candidatas naturales de un desempate: aprobadas y todavía votables. */
+    @EntityGraph(attributePaths = "cancion")
+    List<Propuesta> findByIdSesionAndEstadoAndEstadoVotacionOrderByFechaPropuestaAscIdPropuestaAsc(
+            Integer idSesion, EstadoPropuesta estado, EstadoVotacion estadoVotacion);
+
     /** La propuesta que estaba sonando al cerrar queda como reproducida. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""

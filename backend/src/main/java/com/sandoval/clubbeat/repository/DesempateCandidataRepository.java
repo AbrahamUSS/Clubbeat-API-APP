@@ -12,4 +12,6 @@ public interface DesempateCandidataRepository
     List<DesempateCandidata> findById_IdRonda(Integer idRonda);
 
     long countById_IdRonda(Integer idRonda);
+
+    boolean existsById_IdRondaAndId_IdPropuesta(Integer idRonda, Integer idPropuesta);
 }

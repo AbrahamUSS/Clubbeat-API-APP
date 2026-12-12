@@ -1049,6 +1049,21 @@ restaurar el intervalo entre propuestas.
 **Hecho cuando:** las verificaciones de desempate (apertura, votos, congelación, cierre manual y
 automático y ganadora más antigua) están en verde y el panel recibe eventos en vivo.
 
+**Estado:** completada el 2026-12-12. Evidencia: `DesempateService` abre la ronda con el empate más
+alto entre propuestas `APROBADA`/`ABIERTA` (o con los ids indicados por el DJ), exige al menos dos
+candidatas, las congela en `EstadoVotacion=CERRADA`, registra un voto por participante y resuelve la
+ganadora por votos o, si persiste el empate, por `fechaPropuesta` e `idPropuesta`; la ganadora no se
+encola automáticamente. `DesempateController` conserva las cuatro rutas del legado y sus códigos
+(`52105`, `52021`, `52107`–`52111`). `DesempateProgramado` cierra las rondas vencidas cada cinco
+segundos y `SesionService` cierra las rondas abiertas al cerrar la sesión. `SesionNotifierStomp`
+publica `EventoSesion` en `/topic/sesion/{id}` después del commit, y `WebSocketConfig` autentica el JWT
+en el frame `CONNECT` y revalida el acceso real antes de aceptar cada `SUBSCRIBE`. `mvnw test` pasa
+54/54, incluidas las pruebas de apertura, congelación, voto duplicado, cierre manual/automático,
+ganadora más antigua, cierre de sesión y entrega STOMP de punta a punta. La verificación real con
+`clubbeat-v2/scripts/prueba-fase6.ps1` cubre 66/66 comprobaciones contra la API en
+`http://localhost:8080`; el script usa `psql` solo para ajustar y restaurar la duración de la ronda
+durante la comprobación del cierre automático.
+
 ### Fase 7 — App Flutter
 
 **Objetivo:** app completa contra la API nueva.

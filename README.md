@@ -14,7 +14,7 @@ El plan completo está en [`docs/PLAN_MIGRACION.md`](docs/PLAN_MIGRACION.md).
 - [x] Fase 3 — catálogo y administración.
 - [x] Fase 4 — sesiones y participación.
 - [x] Fase 5 — propuestas, votos y cola.
-- [ ] Fase 6 — desempate y tiempo real.
+- [x] Fase 6 — desempate y tiempo real.
 - [ ] Fase 7 — app Flutter.
 - [ ] Fase 8 — pruebas, despliegue y documentación.
 
@@ -70,7 +70,7 @@ Respuesta esperada:
 {
   "estado": "ok",
   "aplicacion": "clubbeat-api",
-  "version": "0.6.0-fase5",
+  "version": "0.7.0-fase6",
   "marco": "Spring Boot",
   "fecha": "2026-12-10T15:35:40Z",
   "baseDeDatos": "ok"
@@ -215,14 +215,53 @@ Reglas:
   `REPRODUCIENDOSE` por sesión (`409` `sql_51011`); la cola se ordena con `MAX(orden)+1` y el historial
   de reproducción registra el inicio, el fin y el resultado.
 - Cada decisión se audita en `historial_decisiones_dj` con estado anterior, nuevo, motivo, DJ y fecha.
-- Las notificaciones `SesionNotifier` se emiten después del commit y siguen siendo no-op hasta la
-  Fase 6.
+- Las notificaciones `SesionNotifier` se emiten después del commit y se publican por WebSocket/STOMP
+  (ver la sección siguiente).
+
+## Desempate y tiempo real
+
+La Fase 6 añade la ronda de desempate, su cierre automático y el canal en vivo del panel.
+
+| Método | Ruta | Acceso | Respuesta |
+|---|---|---|---|
+| `POST` | `/api/sesiones/{id}/desempate` | DJ responsable | `200` + `idRonda`, `fechaCierrePrevista` y candidatas |
+| `GET` | `/api/sesiones/{id}/desempate` | DJ, admin o participante activo | Última ronda, segundos restantes, votos y `miVoto` |
+| `POST` | `/api/sesiones/{id}/desempate/{ronda}/votos` | Participante activo | `204` (un voto por ronda) |
+| `POST` | `/api/sesiones/{id}/desempate/{ronda}/cerrar` | DJ responsable | Resultado con la ganadora marcada |
+
+Reglas:
+
+- Sin cuerpo, el DJ abre la ronda con el empate más alto entre las propuestas `APROBADA` y
+  `EstadoVotacion=ABIERTA`. También puede enviar `{"idPropuestas":[...]}` para elegir las candidatas.
+- Se exigen al menos dos candidatas (`409` `sql_52111`) y todas deben estar aprobadas, abiertas y en la
+  misma sesión (`400` `sql_52110`). Una sesión solo admite una ronda abierta (`409` `sql_52107`).
+- Al abrir, las candidatas se congelan (`EstadoVotacion=CERRADA`): la votación normal responde
+  `409` `sql_51006`. Cada participante activo vota una sola candidata (`409` `sql_52109`); un intruso
+  recibe `403` `sql_52106` y una ronda cerrada `409` `sql_52108`.
+- La ronda dura 90 s por defecto (`duracion_desempate_segundos`, configurable entre 10 y 600). Un
+  planificador la cierra cuando vence, y cerrar la sesión cierra cualquier ronda abierta.
+- La ganadora se decide por votos de desempate; si persiste el empate gana la propuesta más antigua
+  (`fechaPropuesta`, luego `idPropuesta`). No se encola automáticamente: el DJ usa `ENCOLAR`.
+- El canal en vivo usa WebSocket/STOMP en `/ws`. El JWT viaja en la cabecera `Authorization` del frame
+  `CONNECT`; solo se permite suscribirse a `/topic/sesion/{id}` con acceso real a la sesión. Los eventos
+  (`sesionActualizada`, `participacionCambiada`, `propuestaActualizada`, `desempateActualizado`) se
+  publican después del commit.
+
+```javascript
+// Cliente STOMP
+const cliente = new StompJs.Client({ brokerURL: "ws://localhost:8080/ws" });
+cliente.connectHeaders = { Authorization: `Bearer ${token}` };
+cliente.onConnect = () => cliente.subscribe(`/topic/sesion/${idSesion}`, (mensaje) => {
+  console.log(JSON.parse(mensaje.body)); // { tipo, idSesion, fecha, datos }
+});
+cliente.activate();
+```
 
 ## Pruebas y empaquetado
 
 ```powershell
 cd clubbeat-v2\backend
-.\mvnw.cmd test          # 50 pruebas: contexto, esquema, salud, autenticación, catálogo, sesiones, canciones, propuestas y decisiones
+.\mvnw.cmd test          # 54 pruebas: contexto, esquema, salud, autenticación, catálogo, sesiones, canciones, propuestas, decisiones, desempate y tiempo real
 .\mvnw.cmd package       # genera target\clubbeat-api-0.0.1-SNAPSHOT.jar
 ```
 
@@ -232,8 +271,14 @@ Con la API en marcha, la verificación real de propuestas y decisiones se ejecut
 powershell -NoProfile -ExecutionPolicy Bypass -File clubbeat-v2\scripts\prueba-fase5.ps1
 ```
 
-El script ajusta temporalmente `segundos_entre_propuestas` con `psql` para comprobar el límite de 3
-propuestas sin esperar un minuto entre cada una y lo restaura al terminar.
+Y la de desempate y cierre automático con:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File clubbeat-v2\scripts\prueba-fase6.ps1
+```
+
+Los scripts ajustan temporalmente la configuración con `psql` (`segundos_entre_propuestas` y
+`duracion_desempate_segundos`) y la restauran al terminar.
 
 ## App Flutter
 

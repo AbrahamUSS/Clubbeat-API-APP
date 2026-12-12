@@ -10,6 +10,8 @@ public interface DesempateVotoRepository extends JpaRepository<DesempateVoto, Lo
 
     long countByIdRondaAndIdPropuesta(Integer idRonda, Integer idPropuesta);
 
+    long countByIdRonda(Integer idRonda);
+
     Optional<DesempateVoto> findByIdRondaAndIdParticipacion(Integer idRonda, Integer idParticipacion);
 
     boolean existsByIdRondaAndIdParticipacion(Integer idRonda, Integer idParticipacion);

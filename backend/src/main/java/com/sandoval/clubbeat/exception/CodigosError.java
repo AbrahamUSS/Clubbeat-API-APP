@@ -51,6 +51,15 @@ public final class CodigosError {
     public static final String ACCION_INVALIDA = "accion_invalida";
     public static final String PROPUESTA_OTRA_SESION = "propuesta_otra_sesion";
 
+    // Fase 6 — desempate, cierre automático y tiempo real.
+    public static final String DESEMPATE_YA_ABIERTO = "sql_52107";
+    public static final String DESEMPATE_CERRADO = "sql_52108";
+    public static final String DESEMPATE_VOTO_DUPLICADO = "sql_52109";
+    public static final String DESEMPATE_CANDIDATA_INVALIDA = "sql_52110";
+    public static final String DESEMPATE_SIN_EMPATE = "sql_52111";
+    public static final String DESEMPATE_SESION_INEXISTENTE = "sql_52105";
+    public static final String DESEMPATE_OTRA_SESION = "desempate_otra_sesion";
+
     private CodigosError() {
     }
 }
