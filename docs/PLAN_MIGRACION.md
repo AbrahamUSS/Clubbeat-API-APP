@@ -1079,8 +1079,8 @@ durante la comprobación del cierre automático.
 **Hecho cuando:** el APK se instala en un teléfono y permite login, ingreso por código, propuesta,
 voto, moderación y desempate contra la API nueva.
 
-**Estado (12 de diciembre de 2026):** implementada y verificada contra la API real; queda pendiente
-instalar el APK en un teléfono.
+**Estado (14 de diciembre de 2026):** completada. El APK se compiló, se instaló en el emulador Android
+`Medium_Phone_API_37.0` y el flujo completo se verificó contra la API nueva.
 
 - Estructura completa (`config`, `core`, `models`, `services`, `state`, `screens`, `widgets`,
   `router`) con Material 3 oscuro, textos en español y `GlobalMaterialLocalizations`.
@@ -1096,11 +1096,18 @@ instalar el APK en un teléfono.
   `BoxConstraints forces an infinite width`, controladores de texto de los diálogos (no se disponen
   antes de cerrar) y estado sin acceso cuando el asistente pierde la participación.
 - La API de desarrollo acepta CORS desde cualquier origen para poder usar Flutter web.
-- `flutter analyze` limpio y `flutter test` 20/20.
+- `flutter analyze` limpio y `flutter test` 23/23, incluida la transición a «sin acceso» cuando la API
+  responde 403 `sql_52021`.
 - Flujo E2E en Chrome contra la API: login, código, propuesta, aprobación, voto, empate, desempate,
   voto de desempate, cierre de ronda, encolado, inicio/fin de canción, bloqueo y cierre de sesión.
-- Pendiente: `flutter build apk` e instalación en un teléfono Android. El entorno actual solo ofrece
-  Windows, Chrome y Edge; no hay emulador ni dispositivo conectado.
+- APK `app-debug.apk` compilado con `API_BASE_URL=http://10.0.2.2:8080/` e instalado en el emulador
+  Android `Medium_Phone_API_37.0`. En el dispositivo se validaron login de asistente y DJ, ingreso con
+  código, propuesta y voto, desempate y resultado, tarjeta «Ya no participas» tras el cierre, creación
+  y apertura de sesión desde el panel del DJ, aprobación, encolado, inicio/fin de canción, bloqueo de
+  participante y cierre de sesión.
+- El build requiere el NDK `28.2.13676358` (r28c) que declara Flutter 3.50; el SDK lo descarga con
+  `android sdk install "ndk;28.2.13676358"`.
+- Queda como comprobación opcional repetir el flujo en un teléfono físico.
 
 ### Fase 8 — Pruebas, despliegue y entrega
 

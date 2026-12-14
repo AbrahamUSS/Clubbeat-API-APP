@@ -15,7 +15,7 @@ El plan completo está en [`docs/PLAN_MIGRACION.md`](docs/PLAN_MIGRACION.md).
 - [x] Fase 4 — sesiones y participación.
 - [x] Fase 5 — propuestas, votos y cola.
 - [x] Fase 6 — desempate y tiempo real.
-- [ ] Fase 7 — app Flutter (implementada y verificada contra la API en web; falta instalar el APK en un teléfono).
+- [x] Fase 7 — app Flutter (APK compilado e instalado en emulador Android; flujo E2E verificado).
 - [ ] Fase 8 — pruebas, despliegue y documentación.
 
 ## Estructura
@@ -292,7 +292,12 @@ flutter pub get
 flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8080/
 flutter analyze
 flutter test
+flutter build apk --debug --dart-define=API_BASE_URL=http://10.0.2.2:8080/
+adb install -r build\app\outputs\flutter-apk\app-debug.apk
 ```
+
+- El APK necesita el NDK `28.2.13676358` (r28c) que declara Flutter 3.50; si falta, se instala con
+  `android sdk install "ndk;28.2.13676358"`.
 
 - Estructura: `config/`, `core/`, `models/`, `services/`, `state/`, `screens/`, `widgets/` y `router/`.
 - HTTP con `Dio`, interceptores que añaden el JWT y tratan el `401` de forma global.
@@ -305,7 +310,8 @@ flutter test
 - Para un teléfono físico en la misma red: `--dart-define=API_BASE_URL=http://<IP-del-PC>:8080/`.
 - La API de desarrollo acepta CORS desde cualquier origen (`SecurityConfig`), sin cookies.
 
-Flujo verificado de punta a punta contra la API nueva en Chrome:
+Flujo verificado de punta a punta contra la API nueva en Chrome y en el APK instalado en el emulador
+Android `Medium_Phone_API_37.0` (API `http://10.0.2.2:8080/`):
 
 1. Login del DJ demo y del asistente; home con paneles según las membresías.
 2. El DJ crea y abre una sesión, y comparte el código de 6 caracteres.
@@ -313,21 +319,22 @@ Flujo verificado de punta a punta contra la API nueva en Chrome:
 4. El DJ aprueba, la votación se abre y el asistente vota.
 5. Con dos propuestas empatadas, el DJ abre la ronda de desempate; el asistente vota y el DJ cierra la
    ronda. La ganadora se calcula y se muestra en ambos paneles en tiempo real.
-6. El DJ encola, inicia y finaliza la canción; después bloquea a un participante y cierra la sesión.
+6. El DJ encola, inicia y finaliza la canción; después bloquea a un participante y cierra la sesión. En
+   el emulador, el DJ creó y abrió la sesión desde la app, aprobó la propuesta, la encoló, la inició y
+   la finalizó, bloqueó al asistente y cerró la sesión desde el panel de sesión.
 7. Si un asistente pierde el acceso (sesión cerrada o bloqueo), la app detiene el sondeo y muestra
    «Ya no participas en esta sesión» con un botón para volver al inicio.
 
-`flutter analyze` no reporta problemas y `flutter test` pasa 20/20 (configuración, validadores,
-`ApiException`, botones en `Row`/`Wrap` y widgets de estado).
+`flutter analyze` no reporta problemas y `flutter test` pasa 23/23 (configuración, validadores,
+`ApiException`, botones en `Row`/`Wrap`, widgets de estado y transiciones del estado de sesión).
 
-> Pendiente para cerrar la fase: compilar e instalar el APK en un teléfono Android. En el entorno
-> actual no hay emulador ni dispositivo conectado, por lo que el flujo se validó en Chrome contra la
-> misma API.
+> El APK quedó instalado y probado en el emulador Android `Medium_Phone_API_37.0` contra la API local.
+> Queda como comprobación opcional repetir el flujo en un teléfono físico.
 
 ## Notas
 
 - La API .NET del legado usa el puerto `5080`; la nueva API usa `8080`.
-- La app Android del legado sigue apuntando a `5080`; la app Flutter apuntará a `8080`.
+- La app Android del legado sigue apuntando a `5080`; la app Flutter apunta a `8080`.
 - No se renombran ni se mueven archivos del legado.
 - Render PostgreSQL se creará cerca del despliegue; las fases 0 a 4 usan PostgreSQL local.
 - Credenciales demo: `demo@clubbeat.local` / `ClubBeat2026` (hash BCrypt coste 12 en la migración).
