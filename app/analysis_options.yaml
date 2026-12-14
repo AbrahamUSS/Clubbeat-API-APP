@@ -5,3 +5,8 @@ analyzer:
     - build/**
     - android/**
     - web/**
+
+linter:
+  rules:
+    # Los constructores privados de estado conservan las dependencias ocultas.
+    prefer_initializing_formals: false

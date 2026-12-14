@@ -15,7 +15,7 @@ El plan completo está en [`docs/PLAN_MIGRACION.md`](docs/PLAN_MIGRACION.md).
 - [x] Fase 4 — sesiones y participación.
 - [x] Fase 5 — propuestas, votos y cola.
 - [x] Fase 6 — desempate y tiempo real.
-- [ ] Fase 7 — app Flutter.
+- [ ] Fase 7 — app Flutter (implementada y verificada contra la API en web; falta instalar el APK en un teléfono).
 - [ ] Fase 8 — pruebas, despliegue y documentación.
 
 ## Estructura
@@ -46,6 +46,7 @@ Las migraciones Flyway viven en `backend/src/main/resources/db/migration`:
 | Flutter | 3.50.2 stable en `C:\Users\Abraham Sandoval\flutter` |
 | Dart | 3.14.2 |
 | Android SDK | `C:\Android\sdk` (junction a `%LOCALAPPDATA%\Android\Sdk`) |
+| Android NDK | 28.2.13676358 (r28c, requerido por Flutter 3.50) |
 | Git | 2.56.1 |
 
 ## Arranque del backend
@@ -280,14 +281,48 @@ powershell -NoProfile -ExecutionPolicy Bypass -File clubbeat-v2\scripts\prueba-f
 Los scripts ajustan temporalmente la configuración con `psql` (`segundos_entre_propuestas` y
 `duracion_desempate_segundos`) y la restauran al terminar.
 
-## App Flutter
+## App Flutter (Fase 7)
+
+La app está en `clubbeat-v2/app` y cubre login, registro, home por rol, ingreso de asistentes por
+código, propuestas, votos, moderación del DJ, cola, desempate y administración de salas/membresías.
 
 ```powershell
 cd clubbeat-v2\app
 flutter pub get
-flutter run -d chrome    # o un dispositivo Android conectado
+flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8080/
 flutter analyze
+flutter test
 ```
+
+- Estructura: `config/`, `core/`, `models/`, `services/`, `state/`, `screens/`, `widgets/` y `router/`.
+- HTTP con `Dio`, interceptores que añaden el JWT y tratan el `401` de forma global.
+- Token y perfil persistidos con `flutter_secure_storage` (`SessionStorage`).
+- Material 3 oscuro, localización en español y validaciones compartidas.
+- Tiempo real con STOMP (`stomp_dart_client`) sobre `/topic/sesion/{idSesion}` y un refresco periódico
+  de respaldo cada 8 s. El JWT viaja en la cabecera `Authorization` del frame `CONNECT`.
+- La URL se toma de `API_BASE_URL`; en Android el valor por defecto es `http://10.0.2.2:8080/` y en
+  web/escritorio `http://localhost:8080/`.
+- Para un teléfono físico en la misma red: `--dart-define=API_BASE_URL=http://<IP-del-PC>:8080/`.
+- La API de desarrollo acepta CORS desde cualquier origen (`SecurityConfig`), sin cookies.
+
+Flujo verificado de punta a punta contra la API nueva en Chrome:
+
+1. Login del DJ demo y del asistente; home con paneles según las membresías.
+2. El DJ crea y abre una sesión, y comparte el código de 6 caracteres.
+3. El asistente ingresa con el código, busca una canción y propone.
+4. El DJ aprueba, la votación se abre y el asistente vota.
+5. Con dos propuestas empatadas, el DJ abre la ronda de desempate; el asistente vota y el DJ cierra la
+   ronda. La ganadora se calcula y se muestra en ambos paneles en tiempo real.
+6. El DJ encola, inicia y finaliza la canción; después bloquea a un participante y cierra la sesión.
+7. Si un asistente pierde el acceso (sesión cerrada o bloqueo), la app detiene el sondeo y muestra
+   «Ya no participas en esta sesión» con un botón para volver al inicio.
+
+`flutter analyze` no reporta problemas y `flutter test` pasa 20/20 (configuración, validadores,
+`ApiException`, botones en `Row`/`Wrap` y widgets de estado).
+
+> Pendiente para cerrar la fase: compilar e instalar el APK en un teléfono Android. En el entorno
+> actual no hay emulador ni dispositivo conectado, por lo que el flujo se validó en Chrome contra la
+> misma API.
 
 ## Notas
 

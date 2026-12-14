@@ -1079,6 +1079,29 @@ durante la comprobación del cierre automático.
 **Hecho cuando:** el APK se instala en un teléfono y permite login, ingreso por código, propuesta,
 voto, moderación y desempate contra la API nueva.
 
+**Estado (12 de diciembre de 2026):** implementada y verificada contra la API real; queda pendiente
+instalar el APK en un teléfono.
+
+- Estructura completa (`config`, `core`, `models`, `services`, `state`, `screens`, `widgets`,
+  `router`) con Material 3 oscuro, textos en español y `GlobalMaterialLocalizations`.
+- `ApiClient` sobre `Dio` con JWT, `ProblemDetails` y `401` global; `SessionStorage` con
+  `flutter_secure_storage`; `AuthState` restaura la sesión al arrancar.
+- Servicios y estados para catálogo, sesión/participación, propuestas/votos, desempate y tiempo real.
+  El canal STOMP usa el JWT en el frame `CONNECT` y se apoya en un sondeo de respaldo cada 8 s.
+- Pantallas de login, registro, home por rol, ingreso por código, sesión del asistente, panel del DJ,
+  panel de sesión y administración de salas, membresías y DJ.
+- El panel del DJ solo permite abrir sesiones en las salas donde el usuario es DJ real, y las tarjetas
+  sin DJ se marcan como «Sin DJ».
+- Correcciones de runtime detectadas en la validación: `minimumSize` de los botones para evitar
+  `BoxConstraints forces an infinite width`, controladores de texto de los diálogos (no se disponen
+  antes de cerrar) y estado sin acceso cuando el asistente pierde la participación.
+- La API de desarrollo acepta CORS desde cualquier origen para poder usar Flutter web.
+- `flutter analyze` limpio y `flutter test` 20/20.
+- Flujo E2E en Chrome contra la API: login, código, propuesta, aprobación, voto, empate, desempate,
+  voto de desempate, cierre de ronda, encolado, inicio/fin de canción, bloqueo y cierre de sesión.
+- Pendiente: `flutter build apk` e instalación en un teléfono Android. El entorno actual solo ofrece
+  Windows, Chrome y Edge; no hay emulador ni dispositivo conectado.
+
 ### Fase 8 — Pruebas, despliegue y entrega
 
 **Objetivo:** entrega reproducible.
