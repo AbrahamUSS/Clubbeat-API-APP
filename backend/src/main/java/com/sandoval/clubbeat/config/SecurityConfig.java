@@ -22,6 +22,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import tools.jackson.databind.ObjectMapper;
 
+import java.util.Arrays;
 import java.util.List;
 
 @Configuration
@@ -33,11 +34,17 @@ public class SecurityConfig {
     }
 
     @Bean
-    CorsConfigurationSource corsConfigurationSource() {
+    CorsConfigurationSource corsConfigurationSource(
+            @Value("${clubbeat.cors.origenes:*}") String origenesPermitidos) {
+        List<String> origenes = Arrays.stream(origenesPermitidos.split(","))
+                .map(String::trim)
+                .filter(origen -> !origen.isEmpty())
+                .toList();
         CorsConfiguration configuracion = new CorsConfiguration();
-        // La app usa JWT en la cabecera Authorization, no cookies: se permite
-        // cualquier origen para que Flutter web funcione en cualquier puerto.
-        configuracion.setAllowedOriginPatterns(List.of("*"));
+        // La app usa JWT en la cabecera Authorization, no cookies. Por defecto se
+        // permite cualquier origen para que Flutter web funcione en cualquier puerto;
+        // en producción se puede restringir con CLUBBEAT_CORS_ORIGENES.
+        configuracion.setAllowedOriginPatterns(origenes.isEmpty() ? List.of("*") : origenes);
         configuracion.setAllowedMethods(
                 List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuracion.setAllowedHeaders(List.of("*"));

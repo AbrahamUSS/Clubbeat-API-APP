@@ -1,0 +1,50 @@
+databases:
+  - name: clubbeat-db
+    databaseName: clubbeat_v2
+    user: clubbeat
+    plan: free
+    region: oregon
+    postgresMajorVersion: "18"
+
+services:
+  - type: web
+    name: clubbeat-api
+    runtime: docker
+    plan: free
+    region: oregon
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/salud
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: CLUBBEAT_DB_HOST
+        fromDatabase:
+          name: clubbeat-db
+          property: host
+      - key: CLUBBEAT_DB_PORT
+        fromDatabase:
+          name: clubbeat-db
+          property: port
+      - key: CLUBBEAT_DB_NAME
+        fromDatabase:
+          name: clubbeat-db
+          property: database
+      - key: CLUBBEAT_DB_USER
+        fromDatabase:
+          name: clubbeat-db
+          property: user
+      - key: CLUBBEAT_DB_PASSWORD
+        fromDatabase:
+          name: clubbeat-db
+          property: password
+      - key: CLUBBEAT_JWT_SECRET
+        generateValue: true
+      - key: CLUBBEAT_ACCESO_CLAVE
+        generateValue: true
+      - key: CLUBBEAT_CORS_ORIGENES
+        value: "*"
+      - key: CLUBBEAT_DB_POOL
+        value: "5"
+      - key: CLUBBEAT_DB_POOL_MIN
+        value: "1"

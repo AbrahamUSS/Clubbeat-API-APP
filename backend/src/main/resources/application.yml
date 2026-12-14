@@ -6,8 +6,8 @@ spring:
     username: ${CLUBBEAT_DB_USER:postgres}
     password: ${CLUBBEAT_DB_PASSWORD:clubbeat}
     hikari:
-      maximum-pool-size: 10
-      minimum-idle: 2
+      maximum-pool-size: ${CLUBBEAT_DB_POOL:10}
+      minimum-idle: ${CLUBBEAT_DB_POOL_MIN:2}
   jpa:
     open-in-view: false
     hibernate:
@@ -22,7 +22,8 @@ spring:
     baseline-on-migrate: false
 
 server:
-  port: ${CLUBBEAT_PORT:8080}
+  # Render inyecta PORT; en local se puede usar CLUBBEAT_PORT.
+  port: ${PORT:${CLUBBEAT_PORT:8080}}
   error:
     include-message: never
     include-stacktrace: never
@@ -38,6 +39,9 @@ management:
 
 clubbeat:
   version: 0.7.0-fase6
+  cors:
+    # Lista separada por comas. «*» permite cualquier origen (solo JWT, sin cookies).
+    origenes: ${CLUBBEAT_CORS_ORIGENES:*}
   jwt:
     secreto: ${CLUBBEAT_JWT_SECRET:clubbeat-desarrollo-local-cambiar-en-produccion-2026}
     emisor: ClubBeat.Api

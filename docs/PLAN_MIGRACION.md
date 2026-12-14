@@ -65,7 +65,7 @@ tarea de una tarde. La versión .NET + Android seguirá funcionando durante toda
 | Contraseñas con BCrypt | BCrypt factor 12 |
 | 401 sin token/alterado/vencido | `AuthenticationEntryPoint` + `ProblemDetails` |
 | Identidad desde el token | El `IdUsuario` nunca se toma del cuerpo ni de la URL |
-| Secretos por variables de entorno | `JWT_SECRET`, `ACCESO_SECRETO`, credenciales de BD |
+| Secretos por variables de entorno | `CLUBBEAT_JWT_SECRET`, `CLUBBEAT_ACCESO_CLAVE`, credenciales de BD |
 | Cliente con configuración, modelos, servicios y pantallas | Estructura Flutter equivalente |
 | Token en almacenamiento seguro | `flutter_secure_storage` |
 | Sesión persistente y 401 global | Lectura del token al iniciar + interceptor Dio |
@@ -222,9 +222,9 @@ psql "postgresql://USUARIO:PASSWORD@HOST_EXTERNO:5432/postgres?sslmode=require" 
 Render entrega una URL con formato `postgresql://...`; Spring necesita formato JDBC:
 
 ```properties
-SPRING_DATASOURCE_URL=jdbc:postgresql://HOST:5432/clubbeat_v2?sslmode=require
-SPRING_DATASOURCE_USERNAME=USUARIO
-SPRING_DATASOURCE_PASSWORD=PASSWORD
+CLUBBEAT_DB_URL=jdbc:postgresql://HOST:5432/clubbeat_v2?sslmode=require
+CLUBBEAT_DB_USER=USUARIO
+CLUBBEAT_DB_PASSWORD=PASSWORD
 ```
 
 - Usa la **Internal Database URL** desde el web service de Render (misma región): menor latencia y red
@@ -672,8 +672,8 @@ Request
 
 ### 8.5. Secretos
 
-- `JWT_SECRET`, `ACCESO_SECRETO`, `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`,
-  `SPRING_DATASOURCE_PASSWORD`.
+- `CLUBBEAT_JWT_SECRET`, `CLUBBEAT_ACCESO_CLAVE`, `CLUBBEAT_DB_URL`, `CLUBBEAT_DB_USER`,
+  `CLUBBEAT_DB_PASSWORD`.
 - `.env.example` con valores de ejemplo; `.env` en `.gitignore`.
 - En Render, variables de entorno del servicio; nunca en el repositorio.
 - La aplicación **no arranca** si falta un secreto o mide menos de 32 caracteres.
@@ -1124,6 +1124,20 @@ voto, moderación y desempate contra la API nueva.
 **Hecho cuando:** la API responde en Render, el APK funciona contra Render y la colección Postman
 pasa los 37 endpoints y el caso 401.
 
+**Estado (14 de diciembre de 2026):** infraestructura de despliegue preparada y validada en local.
+
+- `backend/Dockerfile` multi-stage con Maven + JDK 27 y runtime JRE 27 sin root.
+- `render.yaml` con PostgreSQL 18 free y web service Docker en `oregon`; la API toma host, puerto,
+  base, usuario y contraseña con `fromDatabase`, y genera los secretos JWT y de acceso.
+- Perfil `prod` (`application-prod.yml`): URL JDBC interna, pool reducido, `$PORT`,
+  `forward-headers-strategy` y logs INFO.
+- CORS configurable con `CLUBBEAT_CORS_ORIGENES` (lista separada por comas o `*`).
+- Verificado en local con el perfil `prod` contra PostgreSQL 18: `/api/salud` responde
+  `baseDeDatos: ok` y el preflight CORS acepta los orígenes configurados y rechaza el resto.
+- Pendiente: crear el Blueprint en una cuenta de Render, comprobar la URL pública, generar el APK
+  release contra ella y ejecutar la colección Postman. El build de la imagen Docker se hará en Render
+  porque este equipo no tiene Docker instalado.
+
 ---
 
 ## 13. Despliegue
@@ -1132,40 +1146,40 @@ pasa los 37 endpoints y el caso 401.
 
 ```dockerfile
 # Build
-FROM maven:3.9-eclipse-temurin-27 AS build
+FROM maven:3.10.2-eclipse-temurin-27 AS build
 WORKDIR /app
 COPY pom.xml .
-RUN mvn -q dependency:go-offline
+RUN mvn -q -B dependency:go-offline
 COPY src ./src
-RUN mvn -q package -DskipTests
+RUN mvn -q -B package -DskipTests
 
 # Runtime
 FROM eclipse-temurin:27-jre
 WORKDIR /app
-COPY --from=build /app/target/clubbeat-api.jar app.jar
+RUN groupadd --system --gid 1001 clubbeat \
+    && useradd --system --uid 1001 --gid clubbeat --home-dir /app clubbeat
+COPY --from=build /app/target/clubbeat-api-*.jar app.jar
+USER clubbeat
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=70", "-XX:+ExitOnOutOfMemoryError", "-XX:+UseSerialGC", "-jar", "app.jar"]
 ```
-
-> Ajustar la imagen base a Java 21 si se decide usar esa versión.
 
 ### 13.2. Render
 
-- **Web Service** con Dockerfile.
-- **PostgreSQL** administrado por Render. Si el web service y la base están en la misma región, usa la
-  **Internal Database URL**; desde tu PC, la **External Database URL** con `sslmode=require`.
-- Variables:
-  - `SPRING_DATASOURCE_URL`
-  - `SPRING_DATASOURCE_USERNAME`
-  - `SPRING_DATASOURCE_PASSWORD`
-  - `JWT_SECRET`
-  - `ACCESO_SECRETO`
-  - `CORS_ORIGINS`
+- `render.yaml` en la raíz del repositorio (`clubbeat-v2/`).
+- PostgreSQL 18 free y web service Docker free en la misma región (`oregon`).
+- Variables relevantes:
   - `SPRING_PROFILES_ACTIVE=prod`
+  - `CLUBBEAT_DB_HOST`, `CLUBBEAT_DB_PORT`, `CLUBBEAT_DB_NAME`, `CLUBBEAT_DB_USER` y
+    `CLUBBEAT_DB_PASSWORD` (desde `fromDatabase`)
+  - `CLUBBEAT_JWT_SECRET` y `CLUBBEAT_ACCESO_CLAVE` (generados por Render)
+  - `CLUBBEAT_DB_POOL=5` y `CLUBBEAT_DB_POOL_MIN=1`
+  - `CLUBBEAT_CORS_ORIGENES` (opcional; lista separada por comas o `*`)
 - `spring.jpa.hibernate.ddl-auto=validate`.
 - `spring.flyway.enabled=true`.
-- `server.port=${PORT:8080}`.
-- Health check: `/api/salud` o `/actuator/health`.
+- `server.port=${PORT:...}`.
+- Health check: `/api/salud`.
+- Desde fuera de Render, usar la External Database URL con `sslmode=require` en `CLUBBEAT_DB_URL`.
 
 ### 13.3. Alternativa local
 
@@ -1176,8 +1190,13 @@ ENTRYPOINT ["java", "-jar", "app.jar"]
 
 ### 13.4. Consideraciones de Render
 
-- El plan gratuito suspende el servicio por inactividad; la primera petición puede tardar.
-- La base gratuita tiene límite de tiempo; para la exposición, activar el servicio antes.
+- El servicio web free se suspende tras 15 minutos sin tráfico; la primera petición puede tardar ~1
+  minuto. Para la exposición, ábrelo antes o usa un plan pago.
+- PostgreSQL free caduca a los 30 días (1 GB, sin backups, 14 días de gracia). Para una entrega real,
+  pásalo a un plan pago o exporta un `pg_dump`.
+- La cuenta tiene 750 horas de instancia free al mes; un servicio encendido todo el mes casi las agota.
+- La base demo se crea con `demo@clubbeat.local` / `ClubBeat2026`; cambia esa contraseña antes de un
+  uso real.
 - Guardar la colección Postman y el APK como respaldo offline.
 
 ---

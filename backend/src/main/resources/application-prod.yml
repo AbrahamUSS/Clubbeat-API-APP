@@ -1,0 +1,36 @@
+spring:
+  datasource:
+    # Dentro de Render se usan host/puerto/nombre por separado y la red privada
+    # (sin sslmode). Para conectarse desde fuera, usar CLUBBEAT_DB_URL con
+    # ?sslmode=require en lugar de este perfil.
+    url: jdbc:postgresql://${CLUBBEAT_DB_HOST}:${CLUBBEAT_DB_PORT:5432}/${CLUBBEAT_DB_NAME:clubbeat_v2}
+    username: ${CLUBBEAT_DB_USER}
+    password: ${CLUBBEAT_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${CLUBBEAT_DB_POOL:5}
+      minimum-idle: ${CLUBBEAT_DB_POOL_MIN:1}
+      connection-timeout: 10000
+      validation-timeout: 3000
+  jpa:
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+  flyway:
+    enabled: true
+
+server:
+  # Render termina TLS en su proxy: confía en X-Forwarded-* para generar URLs https.
+  forward-headers-strategy: framework
+  shutdown: graceful
+
+logging:
+  level:
+    root: INFO
+    com.sandoval.clubbeat: INFO
+
+clubbeat:
+  jwt:
+    secreto: ${CLUBBEAT_JWT_SECRET}
+  acceso:
+    clave: ${CLUBBEAT_ACCESO_CLAVE}

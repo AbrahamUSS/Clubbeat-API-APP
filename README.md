@@ -16,7 +16,7 @@ El plan completo está en [`docs/PLAN_MIGRACION.md`](docs/PLAN_MIGRACION.md).
 - [x] Fase 5 — propuestas, votos y cola.
 - [x] Fase 6 — desempate y tiempo real.
 - [x] Fase 7 — app Flutter (APK compilado e instalado en emulador Android; flujo E2E verificado).
-- [ ] Fase 8 — pruebas, despliegue y documentación.
+- [ ] Fase 8 — pruebas, despliegue y documentación (Dockerfile, `render.yaml` y perfil `prod` listos; falta desplegar en tu cuenta de Render).
 
 ## Estructura
 
@@ -331,10 +331,88 @@ Android `Medium_Phone_API_37.0` (API `http://10.0.2.2:8080/`):
 > El APK quedó instalado y probado en el emulador Android `Medium_Phone_API_37.0` contra la API local.
 > Queda como comprobación opcional repetir el flujo en un teléfono físico.
 
+## Despliegue en Render (Fase 8)
+
+El despliegue está preparado como Blueprint: `render.yaml` crea la base PostgreSQL 18 y la API Docker en
+la misma región (`oregon`). La API usa el perfil `prod` (`application-prod.yml`), que arma la URL JDBC
+con las credenciales internas que Render inyecta y escucha en `$PORT`.
+
+### 1. Subir el repositorio
+
+El Blueprint debe estar en la raíz del repositorio Git (`clubbeat-v2/`):
+
+```text
+clubbeat-v2/
+  render.yaml
+  backend/Dockerfile
+  ...
+```
+
+Si aún no está en GitHub o GitLab, crea el repositorio y sube `clubbeat-v2` como raíz.
+
+### 2. Crear el Blueprint
+
+1. Render Dashboard → **New** → **Blueprint**.
+2. Conecta el repositorio y acepta `render.yaml`.
+3. Render crea `clubbeat-db` (PostgreSQL 18, plan free) y `clubbeat-api` (Docker, plan free).
+4. Al terminar, copia la URL del servicio (`https://clubbeat-api.onrender.com` o la que asigne Render).
+
+### 3. Verificar
+
+```powershell
+Invoke-RestMethod https://<servicio>.onrender.com/api/salud
+```
+
+Debe devolver `estado: ok` y `baseDeDatos: ok`. En el primer arranque Flyway aplica `V1` y `V2` y crea
+`demo@clubbeat.local` / `ClubBeat2026` con la discoteca «ClubBeat Demo».
+
+### 4. Apuntar la app
+
+```powershell
+cd clubbeat-v2\app
+flutter build apk --release --dart-define=API_BASE_URL=https://<servicio>.onrender.com/
+```
+
+Para Flutter web:
+
+```powershell
+flutter build web --dart-define=API_BASE_URL=https://<servicio>.onrender.com/
+```
+
+El WebSocket se deriva de la misma URL (`wss://<servicio>.onrender.com/ws`).
+
+### 5. Probar el API desde el PC contra la base de Render
+
+Para ejecutar la API en local usando la base de Render, usa la **External Database URL** con
+`sslmode=require` (no uses `application-prod.yml` en ese caso):
+
+```powershell
+$env:CLUBBEAT_DB_URL="jdbc:postgresql://<host-externo>:5432/clubbeat_v2?sslmode=require"
+$env:CLUBBEAT_DB_USER="<usuario>"
+$env:CLUBBEAT_DB_PASSWORD="<password>"
+cd clubbeat-v2\backend
+.\mvnw.cmd spring-boot:run
+```
+
+### Variables y CORS
+
+`render.yaml` genera secretos aleatorios para `CLUBBEAT_JWT_SECRET` y `CLUBBEAT_ACCESO_CLAVE`, y
+configura `CLUBBEAT_DB_POOL=5`. Para restringir CORS, edita `CLUBBEAT_CORS_ORIGENES` con una lista
+separada por comas (por ejemplo, `https://mi-web.onrender.com`). El valor por defecto `*` es aceptable
+para esta API porque usa JWT en `Authorization` y no cookies; la app móvil no pasa por CORS.
+
+### Plan free
+
+- El servicio web se suspende tras 15 minutos sin tráfico y tarda ~1 minuto en despertar.
+- PostgreSQL free caduca a los 30 días (1 GB, sin backups, 14 días de gracia para pasarlo a pago).
+- La cuenta tiene 750 horas de instancia free al mes.
+- Antes de una entrega real, pasa la base a un plan pago o exporta un `pg_dump`, y cambia la contraseña
+  de la cuenta demo (la migración la crea con `ClubBeat2026`).
+
 ## Notas
 
 - La API .NET del legado usa el puerto `5080`; la nueva API usa `8080`.
 - La app Android del legado sigue apuntando a `5080`; la app Flutter apunta a `8080`.
 - No se renombran ni se mueven archivos del legado.
-- Render PostgreSQL se creará cerca del despliegue; las fases 0 a 4 usan PostgreSQL local.
+- El Blueprint `render.yaml` crea PostgreSQL 18 y la API; ver «Despliegue en Render».
 - Credenciales demo: `demo@clubbeat.local` / `ClubBeat2026` (hash BCrypt coste 12 en la migración).
