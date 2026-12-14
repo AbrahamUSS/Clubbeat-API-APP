@@ -1,29 +1,23 @@
-import 'package:flutter/foundation.dart';
-
-/// Configuración de la app. La URL de la API se puede cambiar sin recompilar
-/// el código fuente:
+/// Configuración de la app.
+///
+/// Por defecto apunta a la API desplegada en Render. Para usar una API local,
+/// se puede sobreescribir sin cambiar código:
 ///
 /// ```powershell
-/// flutter run --dart-define=API_BASE_URL=http://192.168.1.50:8080/
+/// flutter run --dart-define=API_BASE_URL=http://localhost:8080/
 /// ```
 class AppConfig {
   AppConfig._();
 
   static const String _urlDefinida = String.fromEnvironment('API_BASE_URL');
+  static const String _urlRender = 'https://clubbeat-api.onrender.com/';
 
   /// URL base de la API con barra final.
   static String get apiBaseUrl {
     if (_urlDefinida.trim().isNotEmpty) {
       return _conBarraFinal(_urlDefinida.trim());
     }
-    if (kIsWeb) {
-      return 'http://localhost:8080/';
-    }
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      // 10.0.2.2 es el host visto desde el emulador Android.
-      return 'http://10.0.2.2:8080/';
-    }
-    return 'http://localhost:8080/';
+    return _urlRender;
   }
 
   /// URL del canal STOMP (`/ws`) derivada de [apiBaseUrl].
