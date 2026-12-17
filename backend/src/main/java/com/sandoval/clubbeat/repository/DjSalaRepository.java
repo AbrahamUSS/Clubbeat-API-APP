@@ -34,6 +34,7 @@ public interface DjSalaRepository extends JpaRepository<DjSala, Integer> {
               and u.idUsuario = :idUsuario
               and u.activo = true
               and d.activa = true
+              and s.activa = true
             order by d.nombre, s.nombre
             """)
     List<DjSala> findSalasActivasDelDj(

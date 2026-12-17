@@ -72,6 +72,10 @@ class CatalogoService {
     await _api.delete('/api/discotecas/$idDiscoteca/salas/$idSala/dj');
   }
 
+  Future<void> eliminarSala(int idDiscoteca, int idSala) async {
+    await _api.delete('/api/discotecas/$idDiscoteca/salas/$idSala');
+  }
+
   static List<Map<String, dynamic>> _lista(Object? datos) {
     if (datos is List) return aListaMapas(datos);
     return const [];

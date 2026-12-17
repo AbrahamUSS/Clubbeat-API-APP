@@ -138,6 +138,17 @@ class CatalogoState extends ChangeNotifier {
     }
   }
 
+  Future<String?> eliminarSala(int idSala) async {
+    if (idDiscoteca == null) return 'No hay una discoteca seleccionada.';
+    try {
+      await _catalogo.eliminarSala(idDiscoteca!, idSala);
+      await cargarDiscoteca(idDiscoteca!, silencioso: true);
+      return null;
+    } on ApiException catch (excepcion) {
+      return excepcion.mensaje;
+    }
+  }
+
   Future<String?> liberarSesion(int idSesion) async {
     try {
       await _sesiones.liberar(idSesion);

@@ -112,6 +112,15 @@ public class CatalogoController {
         return membresias.desasignarDjSala(idUsuario(principal), idDiscoteca, idSala);
     }
 
+    @DeleteMapping("/{idDiscoteca}/salas/{idSala}")
+    @Operation(summary = "Desactiva una sala (no se puede si tiene sesiones en curso).")
+    public ResponseEntity<Void> eliminarSala(@PathVariable int idDiscoteca,
+            @PathVariable int idSala,
+            @AuthenticationPrincipal PrincipalClubBeat principal) {
+        catalogo.eliminarSala(idUsuario(principal), idDiscoteca, idSala);
+        return ResponseEntity.noContent().build();
+    }
+
     private static int idUsuario(PrincipalClubBeat principal) {
         if (principal == null) {
             throw ApiException.noAutorizado("El token no identifica un usuario válido.");

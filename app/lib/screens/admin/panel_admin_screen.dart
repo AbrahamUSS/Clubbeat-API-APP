@@ -206,6 +206,25 @@ class _PanelAdminScreenState extends State<PanelAdminScreen> {
     mostrarSnack(context, 'DJ quitado de ${sala.nombre}.');
   }
 
+  Future<void> _eliminarSala(Sala sala) async {
+    final confirmado = await confirmar(
+      context,
+      titulo: 'Eliminar sala ${sala.nombre}',
+      mensaje:
+          'Se desactivará la sala. No se puede si tiene sesiones en curso.',
+      etiqueta: 'Eliminar',
+      destructivo: true,
+    );
+    if (!confirmado || !mounted) return;
+    final error = await _catalogo.eliminarSala(sala.idSala);
+    if (!mounted) return;
+    if (error != null) {
+      mostrarSnack(context, error, error: true);
+      return;
+    }
+    mostrarSnack(context, 'Sala eliminada.');
+  }
+
   Future<void> _liberarSesion(SesionResumen sesion) async {
     final confirmado = await confirmar(
       context,
@@ -345,6 +364,7 @@ class _PanelAdminScreenState extends State<PanelAdminScreen> {
                                 dj: _djDeSala(sala.idSala),
                                 onAsignarDj: () => _asignarDjASala(sala),
                                 onQuitarDj: () => _quitarDj(sala),
+                                onEliminar: () => _eliminarSala(sala),
                               ),
                             ),
                           const SizedBox(height: 12),
@@ -484,12 +504,14 @@ class _TarjetaSalaAdmin extends StatelessWidget {
     required this.dj,
     required this.onAsignarDj,
     required this.onQuitarDj,
+    required this.onEliminar,
   });
 
   final Sala sala;
   final DjSala? dj;
   final VoidCallback onAsignarDj;
   final VoidCallback onQuitarDj;
+  final VoidCallback onEliminar;
 
   @override
   Widget build(BuildContext context) {
@@ -580,6 +602,18 @@ class _TarjetaSalaAdmin extends StatelessWidget {
                     child: Text(asignada ? 'Reasignar' : 'Asignar DJ'),
                   ),
                 ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: sala.ocupada ? null : onEliminar,
+                style: TextButton.styleFrom(
+                  foregroundColor: tema.colorScheme.error,
+                ),
+                icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                label: const Text('Eliminar sala'),
               ),
             ),
           ],
@@ -723,16 +757,22 @@ class _FormularioMiembro extends StatelessWidget {
                   ),
                 )
               else
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
+                ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  title: Text(
+                    seleccionadas.isEmpty
+                        ? 'Seleccionar salas'
+                        : '${seleccionadas.length} sala(s) seleccionada(s)',
+                    style: tema.textTheme.bodyMedium,
+                  ),
                   children: salas
                       .map(
-                        (sala) => FilterChip(
-                          label: Text(sala.nombre),
-                          selected: seleccionadas.contains(sala.idSala),
-                          onSelected: (marcada) =>
-                              onCambiarSala(sala.idSala, marcada),
+                        (sala) => CheckboxListTile(
+                          dense: true,
+                          title: Text(sala.nombre),
+                          value: seleccionadas.contains(sala.idSala),
+                          onChanged: (marcada) =>
+                              onCambiarSala(sala.idSala, marcada == true),
                         ),
                       )
                       .toList(growable: false),

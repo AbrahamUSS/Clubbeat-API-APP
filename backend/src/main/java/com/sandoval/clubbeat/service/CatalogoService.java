@@ -5,6 +5,7 @@ import com.sandoval.clubbeat.dto.SalaDto;
 import com.sandoval.clubbeat.dto.SalaRequest;
 import com.sandoval.clubbeat.dto.SesionResumenDto;
 import com.sandoval.clubbeat.entity.Discoteca;
+import com.sandoval.clubbeat.entity.DjSala;
 import com.sandoval.clubbeat.entity.Membresia;
 import com.sandoval.clubbeat.entity.Sala;
 import com.sandoval.clubbeat.entity.SesionMusical;
@@ -13,6 +14,7 @@ import com.sandoval.clubbeat.entity.enums.RolMembresia;
 import com.sandoval.clubbeat.exception.ApiException;
 import com.sandoval.clubbeat.exception.CodigosError;
 import com.sandoval.clubbeat.repository.DiscotecaRepository;
+import com.sandoval.clubbeat.repository.DjSalaRepository;
 import com.sandoval.clubbeat.repository.MembresiaRepository;
 import com.sandoval.clubbeat.repository.SalaRepository;
 import com.sandoval.clubbeat.repository.SesionMusicalRepository;
@@ -38,15 +40,17 @@ public class CatalogoService {
     private final SalaRepository salas;
     private final SesionMusicalRepository sesiones;
     private final MembresiaRepository membresias;
+    private final DjSalaRepository djSalas;
     private final AutorizacionService autorizacion;
 
     public CatalogoService(DiscotecaRepository discotecas, SalaRepository salas,
             SesionMusicalRepository sesiones, MembresiaRepository membresias,
-            AutorizacionService autorizacion) {
+            DjSalaRepository djSalas, AutorizacionService autorizacion) {
         this.discotecas = discotecas;
         this.salas = salas;
         this.sesiones = sesiones;
         this.membresias = membresias;
+        this.djSalas = djSalas;
         this.autorizacion = autorizacion;
     }
 
@@ -170,6 +174,24 @@ public class CatalogoService {
                         sesion.getExpiracionCodigoAcceso() != null
                                 && sesion.getExpiracionCodigoAcceso().isAfter(ahora)))
                 .toList();
+    }
+
+    @Transactional
+    public void eliminarSala(int idUsuario, int idDiscoteca, int idSala) {
+        autorizacion.exigirAdministra(idUsuario, idDiscoteca);
+        Sala sala = salas.findByIdSalaAndDiscoteca_IdDiscoteca(idSala, idDiscoteca)
+                .orElseThrow(() -> ApiException.noEncontrado(CodigosError.SALA_INEXISTENTE,
+                        "La sala no existe."));
+        if (sesiones.countByIdSalaAndEstadoIn(idSala, EN_CURSO) > 0) {
+            throw ApiException.solicitudInvalida(CodigosError.SALA_INVALIDA,
+                    "No se puede eliminar una sala con sesiones en curso.");
+        }
+        djSalas.findBySala_IdSalaAndActivaTrue(idSala).ifPresent(asignacion -> {
+            asignacion.setActiva(false);
+            djSalas.save(asignacion);
+        });
+        sala.setActiva(false);
+        salas.save(sala);
     }
 
     private SalaDto mapearSala(Sala sala) {
