@@ -17,6 +17,11 @@ class CatalogoService {
     return _lista(datos).map(Sala.desdeJson).toList(growable: false);
   }
 
+  Future<List<Sala>> salasDelDj() async {
+    final datos = await _api.get('/api/dj/salas');
+    return _lista(datos).map(Sala.desdeJson).toList(growable: false);
+  }
+
   Future<Sala> crearSala(
     int idDiscoteca,
     String nombre,

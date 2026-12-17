@@ -201,11 +201,7 @@ class _PanelDjScreenState extends State<PanelDjScreen> {
           final sesionesCerradas = estado.sesiones
               .where((s) => s.estado == 'FINALIZADA' || s.estado == 'CANCELADA')
               .toList(growable: false);
-          final correo = usuario?.correo.toLowerCase() ?? '';
-          final salasPropias = estado.djSalas
-              .where((dj) => (dj.correoDj ?? '').toLowerCase() == correo)
-              .map((dj) => dj.idSala)
-              .toSet();
+          final salasPropias = estado.salasDelDjActual.map((s) => s.idSala).toSet();
 
           return Scaffold(
             appBar: AppBar(

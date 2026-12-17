@@ -15,6 +15,7 @@ class CatalogoState extends ChangeNotifier {
   List<Sala> salas = const [];
   List<SesionResumen> sesiones = const [];
   List<DjSala> djSalas = const [];
+  List<Sala> salasDelDjActual = const [];
   int? idDiscoteca;
   bool cargando = false;
   String? error;
@@ -48,14 +49,28 @@ class CatalogoState extends ChangeNotifier {
       notifyListeners();
     }
     try {
-      final resultados = await Future.wait([
-        _catalogo.salas(id),
-        _catalogo.sesiones(id),
-        _catalogo.djSalas(id),
-      ]);
-      salas = resultados[0] as List<Sala>;
-      sesiones = resultados[1] as List<SesionResumen>;
-      djSalas = resultados[2] as List<DjSala>;
+      final salasFuture = _catalogo.salas(id);
+      final sesionesFuture = _catalogo.sesiones(id);
+      // dj-salas requiere permisos de administración de discoteca.
+      List<DjSala> djSalasTemp = const [];
+      try {
+        djSalasTemp = await _catalogo.djSalas(id);
+      } on ApiException catch (_) {
+        djSalasTemp = const [];
+      }
+      List<Sala> salasDelDjTemp = const [];
+      try {
+        final todasMisSalasDj = await _catalogo.salasDelDj();
+        salasDelDjTemp = todasMisSalasDj
+            .where((s) => s.idDiscoteca == id)
+            .toList(growable: false);
+      } on ApiException catch (_) {
+        salasDelDjTemp = const [];
+      }
+      salas = await salasFuture;
+      sesiones = await sesionesFuture;
+      djSalas = djSalasTemp;
+      salasDelDjActual = salasDelDjTemp;
       error = null;
     } on ApiException catch (excepcion) {
       error = excepcion.mensaje;
